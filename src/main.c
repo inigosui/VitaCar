@@ -79,6 +79,7 @@ int main(int argc, char *argv[])
     if (!ui_init(renderer, ASSET_PATH "fonts/NotoSans-Regular.ttf", ASSET_PATH "fonts/NotoSans-Bold.ttf"))
         return 1;
 
+    settings_init();
     agenda_init();
     phone_start();
     tiles_init(renderer);
@@ -88,7 +89,8 @@ int main(int argc, char *argv[])
     SDL_TouchID front_touch = SDL_GetNumTouchDevices() > 0 ? SDL_GetTouchDevice(0) : 0;
 
     App app = { .running = true, .current = SCREEN_HOME, .music_focus = 1 };
-    float touch_x = 0, touch_y = 0;
+    float touch_x = 0, touch_y = 0, last_x = 0, last_y = 0;
+    bool dragging = false;
     Uint32 last_ticks = SDL_GetTicks(), last_power_tick = 0;
 
     while (app.running) {
@@ -109,13 +111,29 @@ int main(int argc, char *argv[])
                 if (ev.tfinger.touchId == front_touch) {
                     touch_x = ev.tfinger.x * SCREEN_W;
                     touch_y = ev.tfinger.y * SCREEN_H;
+                    last_x = touch_x;
+                    last_y = touch_y;
+                    dragging = false;
+                }
+                break;
+            case SDL_FINGERMOTION:
+                if (ev.tfinger.touchId == front_touch) {
+                    float x = ev.tfinger.x * SCREEN_W, y = ev.tfinger.y * SCREEN_H;
+                    /* Hasta salir del margen de toque no es arrastre; luego se avisa de cada paso. */
+                    if (!dragging && (fabsf(x - touch_x) >= TAP_SLOP || fabsf(y - touch_y) >= TAP_SLOP))
+                        dragging = true;
+                    if (dragging) {
+                        screens_drag(&app, touch_x, touch_y, x - last_x, y - last_y);
+                        last_x = x;
+                        last_y = y;
+                    }
                 }
                 break;
             case SDL_FINGERUP:
                 if (ev.tfinger.touchId == front_touch) {
                     float dx = ev.tfinger.x * SCREEN_W - touch_x;
                     float dy = ev.tfinger.y * SCREEN_H - touch_y;
-                    if (fabsf(dx) < TAP_SLOP && fabsf(dy) < TAP_SLOP)
+                    if (!dragging && fabsf(dx) < TAP_SLOP && fabsf(dy) < TAP_SLOP)
                         screens_touch(&app, touch_x, touch_y);
                     else
                         screens_swipe(&app, touch_x, touch_y, dx, dy);
@@ -133,6 +151,7 @@ int main(int argc, char *argv[])
         Uint32 now = SDL_GetTicks();
         phone_poll(renderer);
         agenda_poll();
+        settings_poll();
         tiles_update();
         screens_update(&app, (now - last_ticks) / 1000.0f);
         last_ticks = now;

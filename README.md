@@ -11,13 +11,25 @@
   <img src="docs/capturas/agenda.png" width="45%" alt="Agenda">
   <img src="docs/capturas/mensajes.png" width="45%" alt="Mensajes">
   <img src="docs/capturas/llamada.png" width="45%" alt="Llamada entrante">
+  <img src="docs/capturas/ajustes.png" width="45%" alt="Ajustes">
+  <img src="docs/capturas/mapa-mover.png" width="45%" alt="Mapa movido con el dedo">
 </p>
 
 VitaCar es una app homebrew para PS Vita y una app compañera para Android. El móvil envía a
 la Vita la música, los mensajes, las llamadas, el GPS, las indicaciones de navegación, el
 tiempo y tu agenda, y desde la Vita se controla todo con la pantalla táctil o los botones.
 
-> **Novedad en la 0.5.0: compatible con iPhone.** Con una placa ESP32 de unos 10 € que hace de
+Idiomas: español, inglés, francés, alemán e italiano. La primera vez cada app toma el idioma del
+sistema; después se cambia en Ajustes (en la Vita o en el móvil) y el otro se pone igual al conectar.
+
+> **Novedades en la 0.6.0: idiomas y ajustes.** VitaCar ya está en inglés, francés, alemán e
+> italiano además de español. Ajustes de verdad en la Vita y en el móvil (km/h o mph, °C o °F,
+> reloj de 24 o 12 horas), compartidos entre los dos. El mapa se mueve con el dedo. Y con iPhone,
+> la pantalla de la placa se cambia desde la Vita.
+>
+> <img src="docs/capturas/inicio-ingles.png" width="45%" alt="Inicio en inglés">
+
+> **Desde la 0.5.0: compatible con iPhone.** Con una placa ESP32 de unos 10 € que hace de
 > «reloj» para el iPhone, la Vita recibe los avisos, las llamadas entrantes y la música de
 > cualquier app (también Spotify), con los controles desde la Vita. Sin Mac, sin cuenta de
 > desarrollador y sin jailbreak. Hay cosas que con iPhone no funcionan (mapa, tiempo, portadas…):
@@ -35,7 +47,7 @@ En [Releases](../../releases) están los instalables:
 ```
 VitaCar.vpk                    -> para la PS Vita (instalar con VitaShell; requiere HENkaku/Ensō)
 VitaCar.apk                    -> para el móvil Android (8.0 o superior)
-VitaCar-puente-ESP32-0.1.bin   -> solo para iPhone: programa de la placa ESP32 (ver docs/IPHONE.md)
+VitaCar-puente-ESP32-0.2.bin   -> solo para iPhone: programa de la placa ESP32 (ver docs/IPHONE.md)
 ```
 
 ## Puesta en marcha
@@ -116,7 +128,7 @@ copia en `ux0:data/VitaCar/agenda.json`, así que la agenda se ve también sin e
 | Mensajes | Notificaciones del móvil, aviso emergente, respuestas rápidas (WhatsApp, Telegram…), borrar |
 | Agenda | Calendario del mes con las notas del móvil por colores, reloj, pronóstico y notas del día elegido |
 | Tiempo | Open-Meteo según tu ubicación |
-| Ajustes | Batería, móvil conectado, por dónde sale el sonido, red |
+| Ajustes | Idioma, km o millas, °C o °F, reloj de 24 o 12 horas (se comparten con el móvil); batería, móvil conectado, por dónde sale el sonido, red |
 
 Las teselas del mapa que llegan del móvil se guardan en `ux0:data/VitaCar/tiles`, así que
 las zonas ya vistas funcionan después sin conexión.
@@ -192,6 +204,8 @@ src/main.c           Bucle principal y entrada
 src/screens.c        Barra lateral, inicio, avisos emergentes, llamada entrante
 src/app_*.c          Música, Mapas, Teléfono, Mensajes, Agenda, Tiempo y Ajustes
 src/agenda.c         Notas de la agenda (llegan del móvil y se guardan en la tarjeta)
+src/settings.c       Ajustes (idioma, unidades, reloj): tarjeta y sincronización con el móvil
+src/i18n.c           Traducciones (tabla en src/i18n_strings.h), fechas y unidades
 src/phone.c          Conexión con el móvil (hilo de red, protocolo, estado)
 src/audio.c          Sonido del móvil por la Vita (experimental)
 src/net.c            Sockets: sceNet en la Vita, POSIX en el PC
@@ -204,6 +218,7 @@ docs/IPHONE.md       Guía del puente para iPhone
 docs/PROTOCOLO.md    Protocolo entre Vita y móvil
 tools/gen_logo.py    Logo de la app
 tools/gen_sce_sys.py Icono y LiveArea a partir del logo
+tools/gen_strings.py Textos de la app Android en los cinco idiomas (genera los strings.xml)
 ```
 
 ## Feedback

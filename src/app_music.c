@@ -52,11 +52,10 @@ void music_draw(App *app)
             ui_text(FONT_SMALL, buf, INFO_X + INFO_W, 248, COL_TEXT_DIM, ALIGN_RIGHT);
         }
     } else {
-        ui_text(FONT_TITLE, "Nada sonando", INFO_X, 102, COL_TEXT, ALIGN_LEFT);
+        ui_text(FONT_TITLE, tr(S_MUSIC_NOTHING), INFO_X, 102, COL_TEXT, ALIGN_LEFT);
         ui_text_wrap(FONT_BODY,
                      ps->link == LINK_CONNECTED
-                         ? "Pon música en el móvil (Spotify, YouTube Music…) y aparecerá aquí."
-                         : "Conecta el móvil para controlar su música desde aquí.",
+                         ? tr(S_MUSIC_PLAY_HINT) : tr(S_MUSIC_CONNECT),
                      INFO_X, 156, INFO_W, 3, COL_TEXT_DIM);
     }
 
@@ -70,7 +69,7 @@ void music_draw(App *app)
         icon_draw(icon, cx, CTRL_Y, r, COL_TEXT, COL_PANEL);
     }
 
-    hint_bar("X  pulsar     L / R  cambiar pista     O  inicio");
+    hint_bar(tr(S_HINT_MUSIC));
 }
 
 bool music_input(App *app, InputAction action)

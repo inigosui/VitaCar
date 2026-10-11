@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado por tools/gen_strings.py: no editar a mano. -->
+<resources>
+    <string name="app_tagline">Votre PS Vita comme écran de voiture</string>
+    <string name="settings">Réglages</string>
+    <string name="audio_perm_denied">Sans cette autorisation, le son reste sur le téléphone.</string>
+    <string name="share_searching">Recherche du lieu partagé…</string>
+    <string name="share_not_found">Lieu introuvable. Cherchez-le dans « Itinéraire ».</string>
+    <string name="destination_toast">Destination : %1$s</string>
+    <string name="searching">Recherche…</string>
+    <string name="no_results">Aucun résultat.</string>
+    <string name="perm_notif_title">Notification du service</string>
+    <string name="perm_notif_desc">Pour afficher « VitaCar connecté » pendant son fonctionnement.</string>
+    <string name="perm_location_title">Position</string>
+    <string name="perm_location_desc">Votre position et votre vitesse sur la carte de la Vita, et la météo locale.</string>
+    <string name="perm_calls_title">Appels et contacts</string>
+    <string name="perm_calls_desc">Voir qui appelle, répondre et raccrocher depuis la Vita.</string>
+    <string name="perm_notif_access_title">Accès aux notifications</string>
+    <string name="perm_notif_access_desc">Messages, musique de n\'importe quelle app et indications de Google Maps ou Waze. Si Android affiche « Paramètre restreint » : Paramètres › Applications › VitaCar › ⋮ › « Autoriser les paramètres restreints », puis réessayez.</string>
+    <string name="perm_battery_title">Batterie sans restriction</string>
+    <string name="perm_battery_desc">Pour qu\'Android ne coupe pas la connexion écran éteint.</string>
+    <string name="grant">Autoriser</string>
+    <string name="header_agenda">Agenda</string>
+    <string name="open_agenda">Ouvrir l\'agenda</string>
+    <string name="agenda_card_desc">Notez vos rendez-vous et des notes en couleurs. L\'app Agenda de la Vita affiche les jours marqués avec leur couleur, l\'heure et la météo prévue pour le jour choisi.</string>
+    <string name="header_route">Itinéraire</string>
+    <string name="clear_route">Effacer l\'itinéraire</string>
+    <string name="search_hint">Destination : adresse ou lieu</string>
+    <string name="search">Chercher</string>
+    <string name="route_card_desc">Vous pouvez aussi choisir un lieu dans Google Maps et appuyer sur Partager › VitaCar. L\'itinéraire est calculé avec OpenStreetMap (OSRM) et recalculé si vous vous en écartez. Si vous naviguez en même temps avec Google Maps, ses indications peuvent suivre un autre chemin.</string>
+    <string name="header_sound">Son sur la Vita (expérimental)</string>
+    <string name="sound_card_desc">Envoie le son des apps à la Vita, pour l\'écouter sur son haut-parleur, au casque ou via un émetteur Bluetooth. Limites d\'Android :\n• Spotify et d\'autres apps empêchent la capture de leur son.\n• Les appels et la voix de Google Maps ne sont pas capturés.\n• Android demande l\'autorisation de « caster l\'écran » à chaque appui sur Démarrer (seul le son est utilisé, pas l\'image).\n• Il y a un léger décalage et la batterie s\'use plus vite. Baissez le volume du téléphone si le son sort des deux.</string>
+    <string name="sound_needs_q">Nécessite Android 10 ou plus.</string>
+    <string name="header_permissions">Autorisations</string>
+    <string name="oem_desc">Ces marques ferment les apps en arrière-plan. Dans Infos sur l\'appli › Utilisation de la batterie, activez « Autoriser l\'activité en arrière-plan » et « Démarrage automatique ».</string>
+    <string name="open_app_info">Ouvrir les infos de l\'appli</string>
+    <string name="header_connect">Connecter la Vita</string>
+    <string name="connect_step1">1. Connectez ce téléphone et la Vita au même WiFi 2,4 GHz (la Vita ne voit pas le 5 GHz) : celui de la maison, d\'un autre téléphone ou le partage de connexion de celui-ci (sans arrêt automatique).</string>
+    <string name="connect_step2">2. Sur la Vita : Paramètres › Réseau › Paramètres Wi-Fi, et connectez-vous à ce réseau.</string>
+    <string name="connect_step3">3. Ici, appuyez sur « Démarrer ».</string>
+    <string name="connect_step4">4. Ouvrez VitaCar sur la Vita : la connexion est automatique (le point « Mobile » devient vert).</string>
+    <string name="header_map">Carte</string>
+    <string name="map_desc">Serveur de tuiles. OpenStreetMap par défaut (gratuit, sans clé). Vous pouvez en mettre un autre, p. ex. MapTiler avec votre clé. Utilisez {z}, {x} et {y}.</string>
+    <string name="save">Enregistrer</string>
+    <string name="saved">Enregistré</string>
+    <string name="service_active">● Service actif</string>
+    <string name="service_stopped">● Service arrêté</string>
+    <string name="vita_connected">Vita connectée (%1$s)</string>
+    <string name="vita_waiting_queries">En attente de la Vita… (elle vous a cherché %1$d fois)</string>
+    <string name="vita_waiting">En attente de la Vita…</string>
+    <string name="vita_press_start">Appuyez sur « Démarrer » pour que la Vita puisse se connecter</string>
+    <string name="no_network">Pas de réseau. Connectez-vous à un WiFi ou activez le partage de connexion.</string>
+    <string name="phone_addresses">Adresses de ce téléphone : %1$s</string>
+    <string name="stop">Arrêter</string>
+    <string name="start">Démarrer</string>
+    <string name="today_line">Aujourd\'hui : %1$s</string>
+    <string name="no_notes_lower">aucune note</string>
+    <string name="one_note">1 note (%1$s)</string>
+    <string name="n_notes">%1$d notes</string>
+    <string name="note">Note</string>
+    <string name="route_towards">Vers %1$s</string>
+    <string name="route_none">Aucune destination</string>
+    <string name="audio_on">● Activé : le son des apps va vers la Vita</string>
+    <string name="audio_no_perm">● Activé, mais sans autorisation : appuyez sur « Réactiver »</string>
+    <string name="audio_will_ask">● Activé : l\'autorisation sera demandée en appuyant sur « Démarrer »</string>
+    <string name="audio_off">● Désactivé : le son sort du téléphone</string>
+    <string name="audio_disable">Désactiver</string>
+    <string name="audio_reenable">Réactiver</string>
+    <string name="audio_enable">Activer</string>
+    <string name="mode_car">Voiture</string>
+    <string name="mode_foot">À pied</string>
+    <string name="route_waiting_location">En attente de votre position pour calculer l\'itinéraire…</string>
+    <string name="route_calculating">Calcul de l\'itinéraire…</string>
+    <string name="route_arrived">Vous êtes arrivé.</string>
+    <string name="route_off">Vous avez dévié : nouveau calcul…</string>
+    <string name="route_failed">Impossible de calculer l\'itinéraire (pas de données ?). Nouvel essai dans 30 s.</string>
+    <string name="route_summary">Itinéraire : %1$s · %2$s</string>
+    <string name="route_left">Encore %1$s · %2$s</string>
+    <string name="destination_default">Destination</string>
+    <string name="channel_name">Connexion avec la Vita</string>
+    <string name="notif_sound_suffix">%1$s · son sur la Vita</string>
+    <string name="agenda_desc">Les notes apparaissent dans l\'app Agenda de la Vita, avec leur couleur dans le calendrier.</string>
+    <string name="today">Aujourd\'hui</string>
+    <string name="fc_press_start">Appuyez sur « Démarrer » sur l\'écran principal pour avoir les prévisions.</string>
+    <string name="fc_past">Jour passé : pas de prévisions.</string>
+    <string name="fc_none">Pas encore de prévisions pour ce jour (elles couvrent environ 15 jours).</string>
+    <string name="no_notes_day">Aucune note ce jour-là.</string>
+    <string name="add_note">Ajouter une note</string>
+    <string name="note_title_hint">Titre (p. ex. Dentiste)</string>
+    <string name="note_details_hint">Détails (facultatif)</string>
+    <string name="all_day">Toute la journée</string>
+    <string name="color">Couleur</string>
+    <string name="new_note">Nouvelle note</string>
+    <string name="edit_note">Modifier la note</string>
+    <string name="empty_note">Note vide : non enregistrée.</string>
+    <string name="cancel">Annuler</string>
+    <string name="delete">Supprimer</string>
+    <string name="delete_confirm">Supprimer « %1$s » ?</string>
+    <string name="date_long" formatted="false">EEEE d MMMM</string>
+    <string name="date_short" formatted="false">d MMM yyyy</string>
+    <string name="wx_clear">Dégagé</string>
+    <string name="wx_partly">Peu nuageux</string>
+    <string name="wx_cloudy">Nuageux</string>
+    <string name="wx_fog">Brouillard</string>
+    <string name="wx_drizzle">Bruine</string>
+    <string name="wx_rain">Pluie</string>
+    <string name="wx_snow">Neige</string>
+    <string name="wx_showers">Averses</string>
+    <string name="wx_snow_showers">Averses de neige</string>
+    <string name="wx_storm">Orage</string>
+    <string name="set_language">Langue</string>
+    <string name="set_units">Unités</string>
+    <string name="set_metric">Kilomètres (km/h)</string>
+    <string name="set_imperial">Miles (mph)</string>
+    <string name="set_temp">Température</string>
+    <string name="set_clock">Horloge</string>
+    <string name="set_24h">24 heures</string>
+    <string name="set_12h">12 heures (AM/PM)</string>
+    <string name="set_sync_note">Partagés avec la Vita : modifiez-les ici ou sur la Vita, les deux se mettent à jour à la connexion.</string>
+    <string name="set_version">Version %1$s</string>
+    <string-array name="weekday_letters">
+        <item>L</item>
+        <item>M</item>
+        <item>M</item>
+        <item>J</item>
+        <item>V</item>
+        <item>S</item>
+        <item>D</item>
+    </string-array>
+    <string-array name="note_colors">
+        <item>Vert</item>
+        <item>Bleu</item>
+        <item>Rouge</item>
+        <item>Orange</item>
+        <item>Jaune</item>
+        <item>Violet</item>
+        <item>Rose</item>
+        <item>Gris</item>
+    </string-array>
+</resources>

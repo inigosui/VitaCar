@@ -107,6 +107,7 @@ class VitaService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        AppSettings.init(this)
         createChannel()
         startInForeground()
         running = true
@@ -315,6 +316,7 @@ class VitaService : Service() {
             "ping" -> conn.sendJson(VitaHub.msg("pong"))
             "pong" -> Unit
             "tile" -> tiles.fetch(msg.optInt("z"), msg.optInt("x"), msg.optInt("y"))
+            "settings" -> AppSettings.onVitaSettings(msg)
             else -> handleCommand(msg)
         }
     }
@@ -335,14 +337,14 @@ class VitaService : Service() {
     // ---------- Notificación del servicio ----------
 
     private fun createChannel() {
-        val channel = NotificationChannel(CHANNEL_ID, "Conexión con la Vita", NotificationManager.IMPORTANCE_LOW)
+        val channel = NotificationChannel(CHANNEL_ID, tr(R.string.channel_name), NotificationManager.IMPORTANCE_LOW)
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
     private fun buildNotification(): Notification {
         val conn = VitaHub.connection
-        val text = if (conn != null) "Vita conectada (${conn.remoteAddress})" else "Esperando a la Vita…"
-            .let { if (VitaHub.audioActive) "$it · sonido por la Vita" else it }
+        val text = (if (conn != null) tr(R.string.vita_connected, conn.remoteAddress) else tr(R.string.vita_waiting))
+            .let { if (VitaHub.audioActive) tr(R.string.notif_sound_suffix, it) else it }
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
@@ -355,7 +357,7 @@ class VitaService : Service() {
             .setContentText(text)
             .setContentIntent(open)
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, "Detener", stop).build())
+            .addAction(Notification.Action.Builder(null, tr(R.string.stop), stop).build())
             .build()
     }
 

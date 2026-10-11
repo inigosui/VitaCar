@@ -5,7 +5,7 @@
 #include <SDL2/SDL.h>
 #include <stdbool.h>
 
-#define APP_VERSION   "0.5.0"
+#define APP_VERSION   "0.6.0"
 #define SCREEN_HOME   (-1)
 
 typedef enum {
@@ -37,7 +37,10 @@ typedef struct {
     int home_focus;
     int music_focus;    /* 0 anterior, 1 reproducir, 2 siguiente */
     int map_zoom;
+    bool map_free;      /* mapa movido con el dedo: no sigue al GPS */
+    double map_lat, map_lon;  /* centro del mapa cuando map_free */
     int call_focus;     /* 0 rechazar, 1 contestar */
+    int settings_focus; /* opción elegida en Ajustes */
     MessagesState msg;
     AgendaState agenda;
 

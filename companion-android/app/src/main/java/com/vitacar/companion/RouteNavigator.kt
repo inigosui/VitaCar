@@ -28,15 +28,15 @@ object RouteNavigator {
 
     data class Destination(val lat: Double, val lon: Double, val name: String)
 
-    enum class Mode(val label: String, val servers: List<String>) {
+    enum class Mode(val label: Int, val servers: List<String>) {
         CAR(
-            "Coche",
+            R.string.mode_car,
             listOf(
                 "https://routing.openstreetmap.de/routed-car/route/v1/driving/",
                 "https://router.project-osrm.org/route/v1/driving/",
             ),
         ),
-        FOOT("A pie", listOf("https://routing.openstreetmap.de/routed-foot/route/v1/driving/")),
+        FOOT(R.string.mode_foot, listOf("https://routing.openstreetmap.de/routed-foot/route/v1/driving/")),
     }
 
     private class Route(
@@ -103,7 +103,7 @@ object RouteNavigator {
         progressIdx = 0
         // La ruta anterior desaparece de la Vita hasta que esté la nueva.
         VitaHub.updateRoute(VitaHub.msg("route", "active" to false), null)
-        setStatus(if (lastLocation == null) "Esperando tu ubicación para calcular la ruta…" else "Calculando la ruta…")
+        setStatus(tr(if (lastLocation == null) R.string.route_waiting_location else R.string.route_calculating))
         lastLocation?.let { calculate(ctx.applicationContext, it) }
     }
 
@@ -113,7 +113,7 @@ object RouteNavigator {
         generation++
         calculating = false
         VitaHub.updateRoute(VitaHub.msg("route", "active" to false, "arrived" to arrived), null)
-        setStatus(if (arrived) "Has llegado a tu destino." else "")
+        setStatus(if (arrived) tr(R.string.route_arrived) else "")
     }
 
     /** Cada posición del móvil (hilo principal). */
@@ -143,7 +143,7 @@ object RouteNavigator {
         if (off > tolerance) {
             offCount++
             if (offCount >= OFF_ROUTE_FIXES && !calculating && now - lastAttempt > REROUTE_MIN_MS) {
-                setStatus("Te has desviado: recalculando…")
+                setStatus(tr(R.string.route_off))
                 calculate(ctx.applicationContext, loc)
             }
             return
@@ -185,7 +185,7 @@ object RouteNavigator {
         calculating = false
         val dest = destination ?: return
         if (r == null) {
-            setStatus("No se pudo calcular la ruta (¿sin datos?). Se reintentará en 30 s.")
+            setStatus(tr(R.string.route_failed))
             return
         }
         route = r
@@ -208,7 +208,7 @@ object RouteNavigator {
             "pts" to pts,
         )
         VitaHub.updateRoute(m, null)
-        setStatus("Ruta: ${formatDistance(r.length)} · ${formatDuration(r.duration)}")
+        setStatus(tr(R.string.route_summary, formatDistance(r.length), formatDuration(r.duration)))
     }
 
     private fun fetch(mode: Mode, lat: Double, lon: Double, bearing: Int?, dest: Destination): Route? {
@@ -329,7 +329,7 @@ object RouteNavigator {
                 "idx" to idx,
             ),
         )
-        setStatus("Quedan ${formatDistance(left)} · ${formatDuration(dur)}")
+        setStatus(tr(R.string.route_left, formatDistance(left), formatDuration(dur)))
     }
 
     // ---------- Utilidades ----------
@@ -342,18 +342,11 @@ object RouteNavigator {
     private fun round5(v: Double) = (v * 1e5).roundToLong() / 1e5
 
     private fun arriveTime(seconds: Double): String =
-        SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(System.currentTimeMillis() + (seconds * 1000).toLong()))
+        SimpleDateFormat("HH:mm", Locale.US).format(Date(System.currentTimeMillis() + (seconds * 1000).toLong()))
 
-    fun formatDistance(m: Double): String = when {
-        m < 1000 -> "${(m / 10).roundToLong() * 10} m"
-        m < 100_000 -> String.format(Locale("es", "ES"), "%.1f km", m / 1000)
-        else -> "${(m / 1000).roundToLong()} km"
-    }
+    private fun formatDistance(m: Double) = AppSettings.formatDistance(m)
 
-    fun formatDuration(s: Double): String {
-        val min = maxOf(1L, (s / 60).roundToLong())
-        return if (min < 60) "$min min" else String.format(Locale.US, "%d h %02d min", min / 60, min % 60)
-    }
+    private fun formatDuration(s: Double) = AppSettings.formatDuration(s)
 
     /** Distancia en metros (aproximación plana, de sobra para distancias cortas). */
     private fun distance(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {

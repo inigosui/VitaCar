@@ -17,6 +17,8 @@
 #define ZOOM_IN_Y     214
 #define ZOOM_OUT_Y    300
 #define ZOOM_BTN_R    32
+#define CENTER_BTN_Y  386
+#define MAX_LAT       85.0
 
 #define PI_D          3.14159265358979323846
 
@@ -47,6 +49,14 @@ static void project(double lat, double lon, int z, double *px, double *py)
     double lat_r = lat * PI_D / 180.0;
     *px = (lon + 180.0) / 360.0 * world;
     *py = (1.0 - log(tan(lat_r) + 1.0 / cos(lat_r)) / PI_D) / 2.0 * world;
+}
+
+static void unproject(double px, double py, int z, double *lat, double *lon)
+{
+    double world = 256.0 * (1 << z);
+    /* px / world * 360 = lon + 180; sumar 360 antes de fmod lo deja siempre en 0..360. */
+    *lon = fmod(px / world * 360.0 + 360.0, 360.0) - 180.0;
+    *lat = atan(sinh(PI_D * (1.0 - 2.0 * py / world))) * 180.0 / PI_D;
 }
 
 static void draw_tiles(double wx, double wy, int z, float cx, float cy)
@@ -114,7 +124,9 @@ static bool clip_segment(double *ax, double *ay, double *bx, double *by,
 
 /* Lo que queda de ruta, desde la flecha hasta el destino. Los tramos que salen de la
  * pantalla parten la línea en varios trozos ("runs"). */
-static void draw_route(const PhoneState *ps, double wx, double wy, int z, float cx, float cy)
+/* (arrow_x, arrow_y): la flecha en pantalla; con el mapa movido no está en el centro. */
+static void draw_route(const PhoneState *ps, double wx, double wy, int z, float cx, float cy,
+                       float arrow_x, float arrow_y)
 {
     const double *pts;
     int n = phone_route(&pts);
@@ -133,8 +145,8 @@ static void draw_route(const PhoneState *ps, double wx, double wy, int z, float 
     double ax, ay;
     int i = start;
     if (ps->gps_valid) {
-        ax = cx;
-        ay = cy;
+        ax = arrow_x;
+        ay = arrow_y;
     } else {
         ax = CONTENT_X + pts[i * 2] * world - left;
         ay = pts[i * 2 + 1] * world - top;
@@ -191,39 +203,19 @@ static void draw_route(const PhoneState *ps, double wx, double wy, int z, float 
     }
 }
 
-static void format_distance(float m, char *buf, size_t n)
-{
-    if (m < 1000)
-        snprintf(buf, n, "%d m", (int)lroundf(m / 10) * 10);
-    else if (m < 100000) {
-        int tenths = (int)lroundf(m / 100);
-        snprintf(buf, n, "%d,%d km", tenths / 10, tenths % 10);
-    } else
-        snprintf(buf, n, "%d km", (int)lroundf(m / 1000));
-}
-
-static void format_duration(float s, char *buf, size_t n)
-{
-    int min = (int)lroundf(s / 60);
-    if (min < 1)
-        min = 1;
-    if (min < 60)
-        snprintf(buf, n, "%d min", min);
-    else
-        snprintf(buf, n, "%d h %02d min", min / 60, min % 60);
-}
-
 /* Recuadro inferior: lo que queda y la hora de llegada. */
 static void draw_route_info(const PhoneState *ps)
 {
-    char dist[24], dur[24], line1[64], line2[160];
-    format_distance(ps->route_left_m, dist, sizeof(dist));
-    format_duration(ps->route_left_s, dur, sizeof(dur));
+    char dist[24], dur[24], line1[64], line2[160], arrive[16];
+    fmt_distance(dist, sizeof(dist), ps->route_left_m);
+    fmt_duration(dur, sizeof(dur), ps->route_left_s);
     snprintf(line1, sizeof(line1), "%s · %s", dist, dur);
-    if (ps->route_arrive[0])
-        snprintf(line2, sizeof(line2), "Llegada %s · %s", ps->route_arrive, ps->route_dest);
-    else
+    if (ps->route_arrive[0]) {
+        fmt_hhmm(arrive, sizeof(arrive), ps->route_arrive);
+        snprintf(line2, sizeof(line2), tr(S_MAP_ARRIVE), arrive, ps->route_dest);
+    } else {
         snprintf(line2, sizeof(line2), "%s", ps->route_dest);
+    }
 
     float x = CONTENT_X + 132, y = SCREEN_H - 104, w = 400, h = 88;
     ui_fill_round_rect(x, y, w, h, 20, (SDL_Color){20, 22, 28, 230});
@@ -259,6 +251,20 @@ static void draw_zoom_button(float cy, bool plus)
         ui_line(ZOOM_BTN_X, cy - 12, ZOOM_BTN_X, cy + 12, 5, COL_TEXT, true);
 }
 
+/* Botón para volver a seguir la posición: punto de ubicación dentro de un aro. */
+static void draw_center_button(void)
+{
+    float cy = CENTER_BTN_Y;
+    ui_fill_circle(ZOOM_BTN_X, cy, ZOOM_BTN_R, (SDL_Color){34, 38, 47, 235});
+    ui_fill_circle(ZOOM_BTN_X, cy, 13, ARROW_COL);
+    ui_fill_circle(ZOOM_BTN_X, cy, 9, (SDL_Color){34, 38, 47, 255});
+    ui_fill_circle(ZOOM_BTN_X, cy, 5, ARROW_COL);
+    ui_line(ZOOM_BTN_X, cy - 20, ZOOM_BTN_X, cy - 13, 3, ARROW_COL, true);
+    ui_line(ZOOM_BTN_X, cy + 13, ZOOM_BTN_X, cy + 20, 3, ARROW_COL, true);
+    ui_line(ZOOM_BTN_X - 20, cy, ZOOM_BTN_X - 13, cy, 3, ARROW_COL, true);
+    ui_line(ZOOM_BTN_X + 13, cy, ZOOM_BTN_X + 20, cy, 3, ARROW_COL, true);
+}
+
 static void draw_nav_banner(const PhoneState *ps)
 {
     float x = CONTENT_X + 16, y = 14, w = CONTENT_W - 120, h = ps->nav_sub[0] ? 118 : 96;
@@ -273,9 +279,9 @@ static void draw_nav_banner(const PhoneState *ps)
 void maps_draw(App *app)
 {
     const PhoneState *ps = phone_state();
-    int z = ps->gps_valid ? current_zoom(app) : FALLBACK_ZOOM;
-    double lat = ps->gps_valid ? ps->lat : FALLBACK_LAT;
-    double lon = ps->gps_valid ? ps->lon : FALLBACK_LON;
+    int z = ps->gps_valid || app->map_free ? current_zoom(app) : FALLBACK_ZOOM;
+    double lat = app->map_free ? app->map_lat : ps->gps_valid ? ps->lat : FALLBACK_LAT;
+    double lon = app->map_free ? app->map_lon : ps->gps_valid ? ps->lon : FALLBACK_LON;
 
     /* Con navegación o ruta, la posición va más abajo para ver más carretera por delante. */
     float cx = CONTENT_X + CONTENT_W / 2.0f;
@@ -285,11 +291,19 @@ void maps_draw(App *app)
     project(lat, lon, z, &wx, &wy);
     draw_tiles(wx, wy, z, cx, cy);
 
+    float arrow_x = cx, arrow_y = cy;
+    if (ps->gps_valid) {
+        double gx, gy;
+        project(ps->lat, ps->lon, z, &gx, &gy);
+        arrow_x = cx + (float)(gx - wx);
+        arrow_y = cy + (float)(gy - wy);
+    }
+
     if (ps->route_active)
-        draw_route(ps, wx, wy, z, cx, cy);
+        draw_route(ps, wx, wy, z, cx, cy, arrow_x, arrow_y);
 
     if (ps->gps_valid)
-        draw_arrow(cx, cy, ps->bearing);
+        draw_arrow(arrow_x, arrow_y, ps->bearing);
 
     if (ps->nav_active)
         draw_nav_banner(ps);
@@ -298,17 +312,18 @@ void maps_draw(App *app)
 
     draw_zoom_button(ZOOM_IN_Y, true);
     draw_zoom_button(ZOOM_OUT_Y, false);
+    if (app->map_free && ps->gps_valid)
+        draw_center_button();
 
     if (ps->gps_valid) {
         char buf[16];
-        snprintf(buf, sizeof(buf), "%d", (int)lroundf(ps->speed * 3.6f));
+        snprintf(buf, sizeof(buf), "%d", speed_value(ps->speed));
         ui_fill_round_rect(CONTENT_X + 16, SCREEN_H - 104, 104, 88, 20, (SDL_Color){20, 22, 28, 230});
         ui_text(FONT_TITLE, buf, CONTENT_X + 68, SCREEN_H - 100, COL_TEXT, ALIGN_CENTER);
-        ui_text(FONT_SMALL, "km/h", CONTENT_X + 68, SCREEN_H - 50, COL_TEXT_DIM, ALIGN_CENTER);
+        ui_text(FONT_SMALL, speed_unit(), CONTENT_X + 68, SCREEN_H - 50, COL_TEXT_DIM, ALIGN_CENTER);
     } else {
-        const char *msg = phone_is_bridge() ? "Con iPhone no hay ubicación: el puente no tiene GPS"
-                        : ps->link == LINK_CONNECTED ? "Esperando la ubicación del móvil…"
-                                                     : "Conecta el móvil para ver tu posición";
+        const char *msg = tr(phone_is_bridge() ? S_MAP_BRIDGE
+                             : ps->link == LINK_CONNECTED ? S_MAP_WAITING : S_MAP_CONNECT);
         float w = ui_text_width(FONT_BODY, msg) + 56;
         float x = CONTENT_X + (CONTENT_W - w) / 2;
         ui_fill_round_rect(x, SCREEN_H / 2.0f - 32, w, 64, 32, (SDL_Color){20, 22, 28, 235});
@@ -316,7 +331,7 @@ void maps_draw(App *app)
     }
 
     /* Atribución exigida por la licencia de los datos y las teselas. */
-    const char *attr = "© colaboradores de OpenStreetMap";
+    const char *attr = tr(S_MAP_OSM);
     float aw = ui_text_width(FONT_SMALL, attr) + 16;
     ui_fill_rect(SCREEN_W - aw, SCREEN_H - 26, aw, 26, (SDL_Color){0, 0, 0, 140});
     ui_text(FONT_SMALL, attr, SCREEN_W - 8, SCREEN_H - 25, COL_TEXT_DIM, ALIGN_RIGHT);
@@ -336,6 +351,11 @@ bool maps_input(App *app, InputAction action)
     case IN_NEXT: change_zoom(app, 1); return true;
     case IN_DOWN:
     case IN_PREV: change_zoom(app, -1); return true;
+    case IN_CONFIRM:
+        if (!app->map_free)
+            return false;
+        app->map_free = false;
+        return true;
     default:      return false;
     }
 }
@@ -346,4 +366,28 @@ void maps_touch(App *app, float x, float y)
         change_zoom(app, 1);
     else if (hit_circle(x, y, ZOOM_BTN_X, ZOOM_OUT_Y, ZOOM_BTN_R + 10))
         change_zoom(app, -1);
+    else if (app->map_free && phone_state()->gps_valid &&
+             hit_circle(x, y, ZOOM_BTN_X, CENTER_BTN_Y, ZOOM_BTN_R + 10))
+        app->map_free = false;
+}
+
+void maps_drag(App *app, float dx, float dy)
+{
+    const PhoneState *ps = phone_state();
+    if (!app->map_free) {
+        /* Se empieza a mover desde lo que se ve ahora, sin saltos de sitio ni de zoom. */
+        if (!ps->gps_valid)
+            app->map_zoom = FALLBACK_ZOOM;
+        app->map_lat = ps->gps_valid ? ps->lat : FALLBACK_LAT;
+        app->map_lon = ps->gps_valid ? ps->lon : FALLBACK_LON;
+        app->map_free = true;
+    }
+    int z = current_zoom(app);
+    double wx, wy;
+    project(app->map_lat, app->map_lon, z, &wx, &wy);
+    unproject(wx - dx, wy - dy, z, &app->map_lat, &app->map_lon);
+    if (app->map_lat > MAX_LAT)
+        app->map_lat = MAX_LAT;
+    else if (app->map_lat < -MAX_LAT)
+        app->map_lat = -MAX_LAT;
 }

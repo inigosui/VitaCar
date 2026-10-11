@@ -325,6 +325,17 @@ static void handle_json(const char *text, int len)
         s->is_day = jbool(msg, "is_day", true);
         jstr(msg, "place", s->place, sizeof(s->place));
         parse_forecast(msg, s);
+    } else if (strcmp(t, "bridge_screen") == 0) {
+        static const char *const PAGES[] = { "speed", "status", "music" };
+        const char *page = jstr_ptr(msg, "page");
+        s->bridge_page = -1;
+        for (int i = 0; page && i < 3; i++) {
+            if (strcmp(page, PAGES[i]) == 0)
+                s->bridge_page = i;
+        }
+    } else if (strcmp(t, "settings") == 0) {
+        if (settings_from_json(msg, &s->settings))
+            s->settings_seq++;
     } else if (strcmp(t, "tile_err") == 0) {
         SDL_UnlockMutex(g_lock);
         tiles_on_phone_tile((int)jnum(msg, "z", 0), (int)jnum(msg, "x", 0), (int)jnum(msg, "y", 0), NULL, 0);
@@ -534,6 +545,7 @@ static void reset_session_state(void)
     g_shared.audio_active = false;
     set_pending_route(NULL, 0);
     g_shared.battery = -1;
+    g_shared.bridge_page = -1;
     g_art_id = 0;
     SDL_UnlockMutex(g_lock);
 }
@@ -598,6 +610,7 @@ void phone_start(void)
     g_lock = SDL_CreateMutex();
     g_send_lock = SDL_CreateMutex();
     g_shared.battery = -1;
+    g_shared.bridge_page = -1;
     g_shared.link = LINK_NO_WIFI;
     g_snap = g_shared;
     audio_init();
@@ -724,6 +737,16 @@ void phone_dismiss(const char *id)
 void phone_call_cmd(const char *action)
 {
     send_simple("call_cmd", "action", action);
+}
+
+void phone_bridge_screen(int delta)
+{
+    send_simple("bridge_screen", "action", delta < 0 ? "prev" : "next");
+}
+
+void phone_send_json(cJSON *msg)
+{
+    send_json(msg);
 }
 
 bool phone_request_tile(int z, int x, int y)

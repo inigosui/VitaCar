@@ -88,6 +88,7 @@ object VitaHub {
     fun sendSnapshot(conn: VitaConnection) {
         synchronized(lock) {
             conn.sendJson(msg("hello", "v" to 1, "name" to deviceName))
+            conn.sendJson(AppSettings.toMsg())
             battery?.let(conn::sendJson)
             artJpeg?.let { conn.sendArt(artId, it) }
             media?.let(conn::sendJson)

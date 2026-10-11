@@ -1,5 +1,7 @@
 #pragma once
 
+#include "settings.h"
+
 #include <SDL2/SDL.h>
 #include <stdbool.h>
 
@@ -105,6 +107,10 @@ typedef struct {
     char place[64];
     WeatherDay forecast[PHONE_MAX_DAYS];    /* desde hoy, en orden */
     int forecast_count;
+
+    int bridge_page;        /* página de la pantalla del puente ESP32; -1 si no se sabe */
+    Settings settings;      /* los últimos que mandó el móvil */
+    Uint32 settings_seq;    /* sube con cada "settings" recibido */
 } PhoneState;
 
 void phone_start(void);
@@ -124,6 +130,10 @@ void phone_media_cmd(const char *action);       /* "play_pause", "next", "prev" 
 void phone_reply(const char *id, const char *text);
 void phone_dismiss(const char *id);
 void phone_call_cmd(const char *action);        /* "answer", "hangup" */
+/* Cambia la página de la pantalla del puente ESP32 (como su botón BOOT). */
+void phone_bridge_screen(int delta);
+/* Envía un mensaje JSON ya montado (se queda con él). No hace nada sin conexión. */
+void phone_send_json(struct cJSON *msg);
 /* Pide una tesela al móvil. Devuelve false si no hay conexión. Seguro desde cualquier hilo. */
 bool phone_request_tile(int z, int x, int y);
 

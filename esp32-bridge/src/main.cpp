@@ -1,7 +1,7 @@
 // VitaCar - puente ESP32: iPhone (Bluetooth) -> PS Vita (WiFi), con el mismo protocolo que el
 // móvil Android (docs/PROTOCOLO.md).
 // Avisos, llamadas y música del iPhone.
-// Botón BOOT de la placa: cambia de página en la pantalla (velocidad, estado, música).
+// Botón BOOT de la placa o Ajustes de la Vita: cambia de página en la pantalla (velocidad, estado, música).
 
 #include <Arduino.h>
 #include <vector>
@@ -28,6 +28,16 @@ static void send_hello()
     m["t"] = "hello";
     m["v"] = 1;
     m["name"] = BRIDGE_NAME;
+    vita_send(m);
+}
+
+// Página que muestra la pantalla, para que la Vita la enseñe en Ajustes.
+static void send_screen()
+{
+    static const char *const IDS[PAGE_COUNT] = {"speed", "status", "music"};
+    JsonDocument m;
+    m["t"] = "bridge_screen";
+    m["page"] = IDS[display_page()];
     vita_send(m);
 }
 
@@ -100,8 +110,6 @@ static void send_call()
     m["name"] = call_name;
     m["number"] = "";
     vita_send(m);
-    screen.call = call_state == "ringing" ? call_name
-                : call_state == "active"  ? "En curso" : "";
 }
 
 static void end_call()
@@ -115,6 +123,7 @@ static void end_call()
 static void on_vita_connect()
 {
     send_hello();
+    send_screen();
     send_battery();
     send_media();
     for (const IphoneNotif &n : notifs)
@@ -140,7 +149,7 @@ static void on_iphone_notif(const IphoneNotif &n)
         // Las llamadas que ya sonaban antes de conectar también se muestran.
         call_uid = n.uid;
         call_state = "ringing";
-        call_name = n.title.length() ? n.title : String("Llamada");
+        call_name = n.title.length() ? n.title : String(txt(T_CALL));
         send_call();
         return;
     }
@@ -194,15 +203,15 @@ static void poll_iphone()
     last_state = st;
     switch (st) {
     case IPHONE_OFF:
-        screen.iphone = "Sin conectar";
+        screen.iphone = txt(T_IPH_OFF);
         screen.iphone_ok = false;
         break;
     case IPHONE_CONNECTING:
-        screen.iphone = "Conectando...";
+        screen.iphone = txt(T_IPH_CONNECTING);
         screen.iphone_ok = false;
         break;
     case IPHONE_READY:
-        screen.iphone = iphone_battery() >= 0 ? "Conectado " + String(iphone_battery()) + "%" : String("Conectado");
+        screen.iphone = String(txt(T_IPH_CONNECTED)) + (iphone_battery() >= 0 ? " " + String(iphone_battery()) + "%" : "");
         screen.iphone_ok = true;
         break;
     }
@@ -243,6 +252,11 @@ static void on_vita_message(JsonDocument &msg)
                 notifs.erase(notifs.begin() + i);
         }
         send_notif_rm(id);
+    } else if (strcmp(t, "settings") == 0) {
+        display_set_settings(msg["lang"] | "", strcmp(msg["units"] | "", "imperial") == 0);
+    } else if (strcmp(t, "bridge_screen") == 0) {
+        display_step_page(strcmp(action, "prev") == 0 ? -1 : 1);
+        send_screen();
     } else if (strcmp(t, "tile") == 0) {
         // Sin internet no hay mapa: se dice que no hay tesela para que la Vita no espere.
         JsonDocument m;
@@ -261,13 +275,17 @@ static void check_button()
     bool down = digitalRead(PIN_BOOT_BTN) == LOW;
     if (down && !was_down)
         down_at = millis();
-    if (!down && was_down && millis() - down_at > 30)   // 30 ms: ignora los rebotes
-        display_next_page();
+    if (!down && was_down && millis() - down_at > 30) { // 30 ms: ignora los rebotes
+        display_step_page(1);
+        send_screen();
+    }
     was_down = down;
 }
 
 static void update_screen()
 {
+    screen.call = call_state == "ringing" ? call_name
+                : call_state == "active"  ? String(txt(T_CALL_ACTIVE)) : String();
     screen.vita_connected = vita_connected();
     screen.vita_ip = vita_ip();
     screen.title = media.active ? media.title : String();

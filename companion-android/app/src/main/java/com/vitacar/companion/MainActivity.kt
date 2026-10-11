@@ -74,10 +74,16 @@ class MainActivity : Activity() {
     private var audioButton: Button? = null
     private lateinit var rows: List<PermissionRow>
     private val main = Handler(Looper.getMainLooper())
-    private val hubListener: () -> Unit = { refresh() }
+    private val hubListener: () -> Unit = { if (AppSettings.values.lang != shownLang) recreate() else refresh() }
+    private var shownLang = ""
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppSettings.wrap(base))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        shownLang = AppSettings.values.lang
         AgendaStore.init(this)
         rows = buildPermissionRows()
         setContentView(buildUi())
@@ -123,7 +129,7 @@ class MainActivity : Activity() {
             setAudioWanted(true)
             VitaService.startAudio(this, resultCode, data)
         } else {
-            Toast.makeText(this, "Sin ese permiso el sonido sigue saliendo por el móvil.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, R.string.audio_perm_denied, Toast.LENGTH_LONG).show()
         }
         main.postDelayed(::refresh, 400)
     }
@@ -138,12 +144,12 @@ class MainActivity : Activity() {
             else -> null
         } ?: return
         intent.action = null    // que no se repita al girar la pantalla
-        Toast.makeText(this, "Buscando el sitio compartido…", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, R.string.share_searching, Toast.LENGTH_SHORT).show()
         thread(name = "share", isDaemon = true) {
             val dest = DestinationResolver.fromSharedText(applicationContext, text, RouteNavigator.lastLocation)
             main.post {
                 if (dest != null) setDestination(dest)
-                else Toast.makeText(this, "No se ha encontrado ese sitio. Búscalo en «Ruta».", Toast.LENGTH_LONG).show()
+                else Toast.makeText(this, R.string.share_not_found, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -153,7 +159,7 @@ class MainActivity : Activity() {
         results.removeAllViews()
         // Sin el servicio no hay GPS ni conexión con la Vita.
         if (!VitaService.running) VitaService.start(this)
-        Toast.makeText(this, "Destino: ${dest.name}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.destination_toast, dest.name), Toast.LENGTH_SHORT).show()
         main.postDelayed(::refresh, 400)
     }
 
@@ -162,13 +168,13 @@ class MainActivity : Activity() {
         if (q.isBlank()) return
         searchButton.isEnabled = false
         results.removeAllViews()
-        results.addView(text("Buscando…", 13f, dim))
+        results.addView(text(getString(R.string.searching), 13f, dim))
         thread(name = "search", isDaemon = true) {
             val found = DestinationResolver.search(applicationContext, q, RouteNavigator.lastLocation)
             main.post {
                 searchButton.isEnabled = true
                 results.removeAllViews()
-                if (found.isEmpty()) results.addView(text("Sin resultados.", 13f, dim))
+                if (found.isEmpty()) results.addView(text(getString(R.string.no_results), 13f, dim))
                 found.forEach { dest ->
                     results.addView(Button(this).apply {
                         text = dest.name
@@ -183,6 +189,11 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        // El idioma ha cambiado (aquí, en Ajustes o desde la Vita): rehacer la pantalla.
+        if (AppSettings.values.lang != shownLang) {
+            recreate()
+            return
+        }
         VitaHub.addListener(hubListener)
         refresh()
     }
@@ -196,7 +207,7 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_AUDIO_PERM) {
             if (granted(Manifest.permission.RECORD_AUDIO)) askProjection()
-            else Toast.makeText(this, "Sin ese permiso el sonido sigue saliendo por el móvil.", Toast.LENGTH_LONG).show()
+            else Toast.makeText(this, R.string.audio_perm_denied, Toast.LENGTH_LONG).show()
             return
         }
         refresh()
@@ -216,15 +227,15 @@ class MainActivity : Activity() {
         val list = mutableListOf<PermissionRow>()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             list += PermissionRow(
-                "Notificación del servicio",
-                "Para mostrar «VitaCar conectado» mientras funciona.",
+                getString(R.string.perm_notif_title),
+                getString(R.string.perm_notif_desc),
                 { granted(Manifest.permission.POST_NOTIFICATIONS) },
                 { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1) },
             )
         }
         list += PermissionRow(
-            "Ubicación",
-            "Tu posición y velocidad en el mapa de la Vita, y el tiempo de tu zona.",
+            getString(R.string.perm_location_title),
+            getString(R.string.perm_location_desc),
             { granted(Manifest.permission.ACCESS_FINE_LOCATION) },
             {
                 requestPermissions(
@@ -239,22 +250,20 @@ class MainActivity : Activity() {
             Manifest.permission.READ_CONTACTS,
         )
         list += PermissionRow(
-            "Llamadas y contactos",
-            "Ver quién llama, contestar y colgar desde la Vita.",
+            getString(R.string.perm_calls_title),
+            getString(R.string.perm_calls_desc),
             { granted(*phonePerms) },
             { requestPermissions(phonePerms, 3) },
         )
         list += PermissionRow(
-            "Acceso a notificaciones",
-            "Mensajes, música de cualquier app e indicaciones de Google Maps o Waze. " +
-                "Si Android dice «Ajuste restringido»: Ajustes › Aplicaciones › VitaCar › ⋮ › " +
-                "«Permitir ajustes restringidos», y vuelve a intentarlo.",
+            getString(R.string.perm_notif_access_title),
+            getString(R.string.perm_notif_access_desc),
             ::hasNotificationAccess,
             { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
         )
         list += PermissionRow(
-            "Batería sin restricciones",
-            "Para que Android no cierre la conexión con la pantalla apagada.",
+            getString(R.string.perm_battery_title),
+            getString(R.string.perm_battery_desc),
             { (getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName) },
             {
                 startActivity(
@@ -299,8 +308,19 @@ class MainActivity : Activity() {
             setPadding(dp(20), dp(28), dp(20), dp(32))
         }
 
-        root.addView(text("VitaCar", 32f, bold = true))
-        root.addView(text("Tu PS Vita como pantalla del coche", 15f, dim))
+        // Título y botón de Ajustes
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        top.addView(text("VitaCar", 32f, bold = true), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        top.addView(Button(this).apply {
+            text = getString(R.string.settings)
+            isAllCaps = false
+            setOnClickListener { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) }
+        })
+        root.addView(top)
+        root.addView(text(getString(R.string.app_tagline), 15f, dim))
 
         // Estado
         val status = cardLayout()
@@ -326,32 +346,28 @@ class MainActivity : Activity() {
         root.addView(status)
 
         // Agenda y tiempo
-        root.addView(header("Agenda"))
+        root.addView(header(getString(R.string.header_agenda)))
         val agenda = cardLayout()
         agendaText = text("", 15f)
         agenda.addView(agendaText)
         agenda.addView(Button(this).apply {
-            text = "Abrir agenda"
+            text = getString(R.string.open_agenda)
             setOnClickListener { startActivity(Intent(this@MainActivity, AgendaActivity::class.java)) }
         })
         agenda.addView(
-            text(
-                "Apunta citas y notas por colores. En la app Agenda de la Vita salen los días marcados " +
-                    "con su color, el reloj y el tiempo previsto para el día que elijas.",
-                12f, dim,
-            ).apply { setPadding(0, dp(8), 0, 0) },
+            text(getString(R.string.agenda_card_desc), 12f, dim).apply { setPadding(0, dp(8), 0, 0) },
         )
         root.addView(agenda)
 
         // Ruta
-        root.addView(header("Ruta"))
+        root.addView(header(getString(R.string.header_route)))
         val route = cardLayout()
         routeText = text("", 16f, bold = true)
         routeStatus = text("", 13f, dim)
         route.addView(routeText)
         route.addView(routeStatus)
         clearRouteButton = Button(this).apply {
-            text = "Quitar ruta"
+            text = getString(R.string.clear_route)
             setOnClickListener {
                 RouteNavigator.clear()
                 refresh()
@@ -374,7 +390,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         searchField = EditText(this).apply {
-            hint = "Destino: dirección o sitio"
+            hint = getString(R.string.search_hint)
             setTextColor(Color.WHITE)
             setHintTextColor(dim)
             textSize = 15f
@@ -384,7 +400,7 @@ class MainActivity : Activity() {
         }
         searchRow.addView(searchField, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         searchButton = Button(this).apply {
-            text = "Buscar"
+            text = getString(R.string.search)
             setOnClickListener { search() }
         }
         searchRow.addView(searchButton)
@@ -392,17 +408,12 @@ class MainActivity : Activity() {
         results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         route.addView(results)
         route.addView(
-            text(
-                "También puedes elegir un sitio en Google Maps y pulsar Compartir › VitaCar. " +
-                    "La ruta se calcula con OpenStreetMap (OSRM) y se recalcula si te desvías. " +
-                    "Si a la vez navegas con Google Maps, sus indicaciones pueden seguir otro camino.",
-                12f, dim,
-            ).apply { setPadding(0, dp(8), 0, 0) },
+            text(getString(R.string.route_card_desc), 12f, dim).apply { setPadding(0, dp(8), 0, 0) },
         )
         root.addView(route)
 
         // Sonido
-        root.addView(header("Sonido por la Vita (experimental)"))
+        root.addView(header(getString(R.string.header_sound)))
         val sound = cardLayout()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             audioText = text("", 16f, bold = true)
@@ -422,24 +433,15 @@ class MainActivity : Activity() {
             }
             sound.addView(audioButton)
             sound.addView(
-                text(
-                    "Envía a la Vita el sonido de las apps, para oírlo por su altavoz, por auriculares o por " +
-                        "un transmisor Bluetooth. Límites de Android:\n" +
-                        "• Spotify y otras apps no dejan capturar su sonido.\n" +
-                        "• No se capturan las llamadas ni la voz de Google Maps.\n" +
-                        "• Android pide permiso para «emitir pantalla» cada vez que pulsas Iniciar " +
-                        "(solo se usa el sonido, no la imagen).\n" +
-                        "• Hay un pequeño retraso y gasta más batería. Baja el volumen del móvil si suena por los dos.",
-                    12f, dim,
-                ).apply { setPadding(0, dp(8), 0, 0) },
+                text(getString(R.string.sound_card_desc), 12f, dim).apply { setPadding(0, dp(8), 0, 0) },
             )
         } else {
-            sound.addView(text("Necesita Android 10 o superior.", 13f, dim))
+            sound.addView(text(getString(R.string.sound_needs_q), 13f, dim))
         }
         root.addView(sound)
 
         // Permisos
-        root.addView(header("Permisos"))
+        root.addView(header(getString(R.string.header_permissions)))
         for (row in rows) {
             val c = cardLayout()
             val top = LinearLayout(this).apply {
@@ -450,7 +452,7 @@ class MainActivity : Activity() {
             top.addView(row.status, LinearLayout.LayoutParams(dp(28), WRAP_CONTENT))
             top.addView(text(row.title, 16f, bold = true), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             row.button = Button(this).apply {
-                text = "Conceder"
+                text = getString(R.string.grant)
                 setOnClickListener { row.request() }
             }
             top.addView(row.button)
@@ -462,14 +464,10 @@ class MainActivity : Activity() {
         val realme = cardLayout()
         realme.addView(text("Realme / Oppo / Xiaomi", 16f, bold = true))
         realme.addView(
-            text(
-                "Estas marcas cierran apps en segundo plano. En Información de la app › Uso de batería: " +
-                    "activa «Permitir actividad en segundo plano» e «Inicio automático».",
-                13f, dim,
-            ),
+            text(getString(R.string.oem_desc), 13f, dim),
         )
         realme.addView(Button(this).apply {
-            text = "Abrir información de la app"
+            text = getString(R.string.open_app_info)
             setOnClickListener {
                 startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
             }
@@ -477,26 +475,18 @@ class MainActivity : Activity() {
         root.addView(realme)
 
         // Cómo conectar
-        root.addView(header("Cómo conectar la Vita"))
+        root.addView(header(getString(R.string.header_connect)))
         val steps = cardLayout()
-        listOf(
-            "1. Conecta este móvil y la Vita a la misma WiFi de 2,4 GHz (la Vita no ve la de 5 GHz): " +
-                "la de casa, la de otro móvil o el punto de acceso de este (sin apagado automático).",
-            "2. En la Vita: Ajustes › Red › Configuración de Wi-Fi, y conéctate a esa red.",
-            "3. Aquí, pulsa «Iniciar».",
-            "4. Abre VitaCar en la Vita: se conectará sola (el punto «Móvil» se pone verde).",
-        ).forEach { steps.addView(text(it, 14f).apply { setPadding(0, dp(4), 0, dp(4)) }) }
+        listOf(R.string.connect_step1, R.string.connect_step2, R.string.connect_step3, R.string.connect_step4)
+            .map(::getString)
+            .forEach { steps.addView(text(it, 14f).apply { setPadding(0, dp(4), 0, dp(4)) }) }
         root.addView(steps)
 
         // Mapa
-        root.addView(header("Mapa"))
+        root.addView(header(getString(R.string.header_map)))
         val map = cardLayout()
         map.addView(
-            text(
-                "Servidor de teselas. Por defecto, OpenStreetMap (gratis, sin clave). Puedes poner otro, " +
-                    "p. ej. MapTiler con tu clave. Usa {z}, {x} e {y}.",
-                13f, dim,
-            ),
+            text(getString(R.string.map_desc), 13f, dim),
         )
         val prefs = getSharedPreferences(TileFetcher.PREFS, MODE_PRIVATE)
         val urlField = EditText(this).apply {
@@ -507,12 +497,12 @@ class MainActivity : Activity() {
         }
         map.addView(urlField)
         map.addView(Button(this).apply {
-            text = "Guardar"
+            text = getString(R.string.save)
             setOnClickListener {
                 val url = urlField.text.toString().trim().ifEmpty { TileFetcher.DEFAULT_URL }
                 prefs.edit().putString(TileFetcher.KEY_URL, url).apply()
                 urlField.setText(url)
-                Toast.makeText(this@MainActivity, "Guardado", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@MainActivity, R.string.saved, Toast.LENGTH_SHORT).show()
             }
         })
         root.addView(map)
@@ -535,61 +525,60 @@ class MainActivity : Activity() {
     private fun refresh() {
         val running = VitaService.running
         val conn = VitaHub.connection
-        serviceText.text = if (running) "● Servicio activo" else "● Servicio detenido"
+        serviceText.text = getString(if (running) R.string.service_active else R.string.service_stopped)
         serviceText.setTextColor(if (running) green else dim)
         vitaText.text = when {
-            conn != null -> "Vita conectada (${conn.remoteAddress})"
-            running && VitaHub.vitaQueries > 0 -> "Esperando a la Vita… (te ha buscado ${VitaHub.vitaQueries} veces)"
-            running -> "Esperando a la Vita…"
-            else -> "Pulsa «Iniciar» para que la Vita pueda conectarse"
+            conn != null -> getString(R.string.vita_connected, conn.remoteAddress)
+            running && VitaHub.vitaQueries > 0 -> getString(R.string.vita_waiting_queries, VitaHub.vitaQueries)
+            running -> getString(R.string.vita_waiting)
+            else -> getString(R.string.vita_press_start)
         }
         vitaText.setTextColor(if (conn != null) green else if (running) amber else dim)
         ipText.text = localAddresses().let {
-            if (it.isEmpty()) "Sin red. Conéctate a una WiFi o activa el punto de acceso."
-            else "Direcciones de este móvil: " + it.joinToString("  ·  ")
+            if (it.isEmpty()) getString(R.string.no_network)
+            else getString(R.string.phone_addresses, it.joinToString("  ·  "))
         }
-        toggleButton.text = if (running) "Detener" else "Iniciar"
+        toggleButton.text = getString(if (running) R.string.stop else R.string.start)
 
         val today = LocalDate.now()
         val todayNotes = AgendaStore.forDate(today.toString())
         val forecast = AgendaActivity.forecastFor(today)
-        agendaText.text = buildString {
-            append("Hoy: ")
-            append(
-                when (todayNotes.size) {
-                    0 -> "sin notas"
-                    1 -> "1 nota (${todayNotes[0].title.ifBlank { "Nota" }})"
-                    else -> "${todayNotes.size} notas"
-                },
-            )
-            if (forecast != null) append("\n$forecast")
+        val notesText = when (todayNotes.size) {
+            0 -> getString(R.string.no_notes_lower)
+            1 -> getString(R.string.one_note, todayNotes[0].title.ifBlank { getString(R.string.note) })
+            else -> getString(R.string.n_notes, todayNotes.size)
         }
+        agendaText.text = getString(R.string.today_line, notesText) + if (forecast != null) "\n$forecast" else ""
 
         val dest = RouteNavigator.destination
-        routeText.text = dest?.let { "Hacia ${it.name}" } ?: "Sin destino"
+        routeText.text = dest?.let { getString(R.string.route_towards, it.name) } ?: getString(R.string.route_none)
         routeText.setTextColor(if (dest != null) Color.WHITE else dim)
         routeStatus.text = RouteNavigator.status
         routeStatus.visibility = if (RouteNavigator.status.isEmpty()) View.GONE else View.VISIBLE
         clearRouteButton.visibility = if (dest != null) View.VISIBLE else View.GONE
         audioText?.let {
             val wanted = audioWanted()
-            it.text = when {
-                VitaHub.audioActive -> "● Activado: el sonido de las apps va a la Vita"
-                wanted && running -> "● Activado, pero sin permiso: pulsa «Volver a activar»"
-                wanted -> "● Activado: se pedirá permiso al pulsar «Iniciar»"
-                else -> "● Desactivado: el sonido sale por el móvil"
-            }
+            it.text = getString(
+                when {
+                    VitaHub.audioActive -> R.string.audio_on
+                    wanted && running -> R.string.audio_no_perm
+                    wanted -> R.string.audio_will_ask
+                    else -> R.string.audio_off
+                },
+            )
             it.setTextColor(if (VitaHub.audioActive) green else if (wanted) amber else dim)
         }
-        audioButton?.text = when {
-            VitaHub.audioActive -> "Desactivar"
-            audioWanted() && running -> "Volver a activar"
-            audioWanted() -> "Desactivar"
-            else -> "Activar"
-        }
+        audioButton?.text = getString(
+            when {
+                VitaHub.audioActive -> R.string.audio_disable
+                audioWanted() && running -> R.string.audio_reenable
+                audioWanted() -> R.string.audio_disable
+                else -> R.string.audio_enable
+            },
+        )
 
         val mode = RouteNavigator.mode(this)
-        modeButtons.forEach { (m, b) -> b.text = if (m == mode) "● ${m.label}" else m.label }
+        modeButtons.forEach { (m, b) -> b.text = getString(m.label).let { if (m == mode) "● $it" else it } }
 
         for (row in rows) {
             val ok = row.isGranted()

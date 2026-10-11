@@ -15,8 +15,8 @@
 #define BTN_GAP     14
 
 /* Respuestas rápidas: lo que se ve en el botón y lo que se envía. */
-static const char *const REPLY_LABELS[] = { "Conduciendo", "Llego en 10 min", "Vale" };
-static const char *const REPLY_TEXTS[]  = { "Estoy conduciendo, te escribo luego.", "Llego en 10 minutos.", "Vale" };
+static const StrId REPLY_LABELS[] = { S_REPLY1_LABEL, S_REPLY2_LABEL, S_REPLY3_LABEL };
+static const StrId REPLY_TEXTS[]  = { S_REPLY1_TEXT, S_REPLY2_TEXT, S_REPLY3_TEXT };
 #define REPLY_COUNT 3
 
 static const PhoneNotif *find(const char *id)
@@ -46,10 +46,10 @@ static void activate_button(App *app, const PhoneNotif *n, int i)
     char id[sizeof(n->id)];
     snprintf(id, sizeof(id), "%s", n->id);
     if (n->can_reply && i < REPLY_COUNT) {
-        phone_reply(id, REPLY_TEXTS[i]);
-        show_toast(app, "Respuesta enviada");
+        phone_reply(id, tr(REPLY_TEXTS[i]));
+        show_toast(app, tr(S_MSG_SENT));
     } else {
-        show_toast(app, "Mensaje borrado");
+        show_toast(app, tr(S_MSG_DELETED));
     }
     phone_dismiss(id);
     app->msg.open = false;
@@ -88,11 +88,10 @@ static void draw_list(App *app)
 
     if (ps->notif_count == 0) {
         icon_tile(ICON_MESSAGES, cx, 190, 140, APPS[APP_MESSAGES].color);
-        ui_text(FONT_TITLE, "Sin mensajes", cx, 286, COL_TEXT, ALIGN_CENTER);
-        ui_text(FONT_BODY, ps->link == LINK_CONNECTED ? "Las notificaciones del móvil aparecerán aquí."
-                                                      : "Conecta el móvil para ver sus notificaciones.",
+        ui_text(FONT_TITLE, tr(S_MSG_EMPTY), cx, 286, COL_TEXT, ALIGN_CENTER);
+        ui_text(FONT_BODY, tr(ps->link == LINK_CONNECTED ? S_MSG_EMPTY_HINT : S_MSG_CONNECT),
                 cx, 338, COL_TEXT_DIM, ALIGN_CENTER);
-        hint_bar("O  inicio");
+        hint_bar(tr(S_HINT_HOME));
         return;
     }
 
@@ -109,11 +108,13 @@ static void draw_list(App *app)
 
         float tx = LIST_X + 22, tw = LIST_W - 44;
         ui_text_fit(FONT_SMALL, n->app, tx, y + 8, tw - 80, APPS[APP_MESSAGES].color, ALIGN_LEFT);
-        ui_text(FONT_SMALL, n->time_str, tx + tw, y + 8, COL_TEXT_DIM, ALIGN_RIGHT);
+        char time[16];
+        fmt_hhmm(time, sizeof(time), n->time_str);
+        ui_text(FONT_SMALL, time, tx + tw, y + 8, COL_TEXT_DIM, ALIGN_RIGHT);
         ui_text_fit(FONT_BODY, n->title, tx, y + 28, tw, COL_TEXT, ALIGN_LEFT);
         ui_text_fit(FONT_LABEL, n->text, tx, y + 60, tw, COL_TEXT_DIM, ALIGN_LEFT);
     }
-    hint_bar("X  abrir     O  inicio");
+    hint_bar(tr(S_HINT_MSG_LIST));
 }
 
 /* ---------- Detalle ---------- */
@@ -121,7 +122,9 @@ static void draw_list(App *app)
 static void draw_detail(App *app, const PhoneNotif *n)
 {
     ui_text_fit(FONT_SMALL, n->app, LIST_X, 28, LIST_W - 80, APPS[APP_MESSAGES].color, ALIGN_LEFT);
-    ui_text(FONT_SMALL, n->time_str, LIST_X + LIST_W, 28, COL_TEXT_DIM, ALIGN_RIGHT);
+    char time[16];
+    fmt_hhmm(time, sizeof(time), n->time_str);
+    ui_text(FONT_SMALL, time, LIST_X + LIST_W, 28, COL_TEXT_DIM, ALIGN_RIGHT);
     ui_text_fit(FONT_TITLE, n->title, LIST_X, 52, LIST_W, COL_TEXT, ALIGN_LEFT);
 
     ui_fill_round_rect(LIST_X, 112, LIST_W, 270, 18, COL_PANEL);
@@ -134,11 +137,11 @@ static void draw_detail(App *app, const PhoneNotif *n)
         float x, w;
         button_rect(i, count, &x, &w);
         bool is_reply = n->can_reply && i < REPLY_COUNT;
-        draw_button(x, BTN_Y, w, BTN_H, is_reply ? REPLY_LABELS[i] : "Borrar",
+        draw_button(x, BTN_Y, w, BTN_H, tr(is_reply ? REPLY_LABELS[i] : S_MSG_DELETE),
                     is_reply ? APPS[APP_MESSAGES].color : (SDL_Color){70, 74, 86, 255},
                     i == app->msg.button);
     }
-    hint_bar(n->can_reply ? "X  responder     O  volver a la lista" : "X  pulsar     O  volver a la lista");
+    hint_bar(tr(n->can_reply ? S_HINT_MSG_REPLY : S_HINT_MSG_PRESS));
 }
 
 void messages_draw(App *app)

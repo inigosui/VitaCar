@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -26,32 +27,29 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import kotlin.math.roundToInt
 
 /** Calendario con notas por colores (se ven en la app Agenda de la Vita) y pronóstico del día. */
 class AgendaActivity : Activity() {
 
     companion object {
-        val MONTHS = listOf(
-            "enero", "febrero", "marzo", "abril", "mayo", "junio",
-            "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-        )
-        val WEEKDAYS = listOf("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
-
         /** Códigos WMO de Open-Meteo, con los mismos textos que la Vita. */
-        fun weatherText(code: Int) = when {
-            code == 0 -> "Despejado"
-            code <= 2 -> "Poco nuboso"
-            code == 3 -> "Nublado"
-            code <= 48 -> "Niebla"
-            code <= 57 -> "Llovizna"
-            code <= 67 -> "Lluvia"
-            code <= 77 -> "Nieve"
-            code <= 82 -> "Chubascos"
-            code <= 86 -> "Chubascos de nieve"
-            else -> "Tormenta"
-        }
+        fun weatherText(code: Int) = tr(
+            when {
+                code == 0 -> R.string.wx_clear
+                code <= 2 -> R.string.wx_partly
+                code == 3 -> R.string.wx_cloudy
+                code <= 48 -> R.string.wx_fog
+                code <= 57 -> R.string.wx_drizzle
+                code <= 67 -> R.string.wx_rain
+                code <= 77 -> R.string.wx_snow
+                code <= 82 -> R.string.wx_showers
+                code <= 86 -> R.string.wx_snow_showers
+                else -> R.string.wx_storm
+            },
+        )
 
         /** "Poco nuboso · 21° / 12°" para ese día, o null si no hay pronóstico. */
         fun forecastFor(date: LocalDate): String? {
@@ -60,16 +58,17 @@ class AgendaActivity : Activity() {
                 val d = days.getJSONObject(i)
                 if (d.optString("date") == date.toString()) {
                     return "${weatherText(d.optInt("code"))} · " +
-                        "${d.optDouble("max").roundToInt()}° / ${d.optDouble("min").roundToInt()}°"
+                        "${AppSettings.temp(d.optDouble("max"))}° / ${AppSettings.temp(d.optDouble("min"))}°"
                 }
             }
             return null
         }
 
-        fun capitalize(s: String) = s.replaceFirstChar { it.uppercase() }
+        fun capitalize(s: String) = s.replaceFirstChar { it.uppercase(AppSettings.locale()) }
 
-        fun longDate(d: LocalDate) =
-            "${capitalize(WEEKDAYS[d.dayOfWeek.value - 1])}, ${d.dayOfMonth} de ${MONTHS[d.monthValue - 1]}"
+        /** Fecha con el patrón de cada idioma (date_long, date_short). */
+        fun formatDate(d: LocalDate, pattern: Int): String =
+            capitalize(d.format(DateTimeFormatter.ofPattern(tr(pattern), AppSettings.locale())))
     }
 
     private val bg = Color.rgb(12, 14, 18)
@@ -85,16 +84,26 @@ class AgendaActivity : Activity() {
     private lateinit var dayTitle: TextView
     private lateinit var weatherText: TextView
     private lateinit var notesList: LinearLayout
-    private val hubListener: () -> Unit = { refresh() }
+    private val hubListener: () -> Unit = { if (AppSettings.values.lang != shownLang) recreate() else refresh() }
+    private var shownLang = ""
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppSettings.wrap(base))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        shownLang = AppSettings.values.lang
         AgendaStore.init(this)
         setContentView(buildUi())
     }
 
     override fun onResume() {
         super.onResume()
+        if (AppSettings.values.lang != shownLang) {
+            recreate()
+            return
+        }
         VitaHub.addListener(hubListener)
         refresh()
     }
@@ -133,9 +142,9 @@ class AgendaActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(24), dp(16), dp(32))
         }
-        root.addView(text("Agenda", 28f, bold = true))
+        root.addView(text(getString(R.string.header_agenda), 28f, bold = true))
         root.addView(
-            text("Las notas salen en la app Agenda de la Vita, con su color en el calendario.", 13f, dim)
+            text(getString(R.string.agenda_desc), 13f, dim)
                 .apply { setPadding(0, 0, 0, dp(12)) },
         )
 
@@ -157,14 +166,14 @@ class AgendaActivity : Activity() {
             setOnClickListener { selected = selected.plusMonths(1); refresh() }
         }, LinearLayout.LayoutParams(dp(52), WRAP_CONTENT))
         head.addView(Button(this).apply {
-            text = "Hoy"
+            text = getString(R.string.today)
             isAllCaps = false
             setOnClickListener { selected = LocalDate.now(); refresh() }
         })
         root.addView(head)
 
         val dow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf("L", "M", "X", "J", "V", "S", "D").forEach {
+        resources.getStringArray(R.array.weekday_letters).forEach {
             dow.addView(
                 text(it, 13f, dim).apply { gravity = Gravity.CENTER },
                 LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f),
@@ -188,7 +197,7 @@ class AgendaActivity : Activity() {
         root.addView(notesList)
 
         root.addView(Button(this).apply {
-            text = "Añadir nota"
+            text = getString(R.string.add_note)
             setOnClickListener { editNote(null) }
         }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
 
@@ -206,10 +215,10 @@ class AgendaActivity : Activity() {
     }
 
     private fun refresh() {
-        monthTitle.text = "${capitalize(MONTHS[selected.monthValue - 1])} ${selected.year}"
+        monthTitle.text = capitalize(selected.format(DateTimeFormatter.ofPattern("LLLL yyyy", AppSettings.locale())))
         buildGrid()
 
-        dayTitle.text = longDate(selected)
+        dayTitle.text = formatDate(selected, R.string.date_long)
         val today = LocalDate.now()
         val diff = ChronoUnit.DAYS.between(today, selected)
         val forecast = forecastFor(selected)
@@ -218,16 +227,16 @@ class AgendaActivity : Activity() {
                 val place = VitaHub.lastWeather()?.optString("place").orEmpty()
                 if (place.isNotEmpty()) "$forecast\n$place" else forecast
             }
-            VitaHub.lastWeather() == null -> "Pulsa «Iniciar» en la pantalla principal para tener el pronóstico."
-            diff < 0 -> "Día pasado: sin pronóstico."
-            else -> "Aún no hay pronóstico para ese día (llega hasta unos 15 días)."
+            VitaHub.lastWeather() == null -> getString(R.string.fc_press_start)
+            diff < 0 -> getString(R.string.fc_past)
+            else -> getString(R.string.fc_none)
         }
         weatherText.setTextColor(if (forecast != null) Color.WHITE else dim)
 
         notesList.removeAllViews()
         val notes = AgendaStore.forDate(selected.toString())
         if (notes.isEmpty()) {
-            notesList.addView(text("Sin notas este día.", 14f, dim).apply { setPadding(0, dp(14), 0, 0) })
+            notesList.addView(text(getString(R.string.no_notes_day), 14f, dim).apply { setPadding(0, dp(14), 0, 0) })
         }
         notes.forEach { notesList.addView(noteRow(it)) }
     }
@@ -294,8 +303,9 @@ class AgendaActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(10), dp(14), dp(10))
         }
-        val title = n.title.ifBlank { "Nota" }
-        body.addView(text(if (n.time.isNotEmpty()) "${n.time}  ·  $title" else title, 16f, bold = true))
+        val title = n.title.ifBlank { getString(R.string.note) }
+        val time = AppSettings.formatTime(n.time)
+        body.addView(text(if (n.time.isNotEmpty()) "$time  ·  $title" else title, 16f, bold = true))
         if (n.text.isNotBlank()) body.addView(text(n.text, 14f, dim))
         row.addView(body, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         return row.apply {
@@ -315,14 +325,14 @@ class AgendaActivity : Activity() {
             setPadding(dp(20), dp(8), dp(20), 0)
         }
         val titleField = EditText(this).apply {
-            hint = "Título (p. ej. Dentista)"
+            hint = getString(R.string.note_title_hint)
             setText(existing?.title.orEmpty())
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             filters = arrayOf<InputFilter>(InputFilter.LengthFilter(80))
         }
         form.addView(titleField)
         val textField = EditText(this).apply {
-            hint = "Detalles (opcional)"
+            hint = getString(R.string.note_details_hint)
             setText(existing?.text.orEmpty())
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
                 InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
@@ -335,8 +345,8 @@ class AgendaActivity : Activity() {
         val dateButton = Button(this).apply { isAllCaps = false }
         val timeButton = Button(this).apply { isAllCaps = false }
         fun updateWhen() {
-            dateButton.text = "${date.dayOfMonth} ${MONTHS[date.monthValue - 1].take(3)} ${date.year}"
-            timeButton.text = time.ifEmpty { "Todo el día" }
+            dateButton.text = formatDate(date, R.string.date_short)
+            timeButton.text = if (time.isEmpty()) getString(R.string.all_day) else AppSettings.formatTime(time)
         }
         dateButton.setOnClickListener {
             DatePickerDialog(this, { _, y, m, d -> date = LocalDate.of(y, m + 1, d); updateWhen() },
@@ -344,8 +354,10 @@ class AgendaActivity : Activity() {
         }
         timeButton.setOnClickListener {
             val (h, m) = time.split(":").takeIf { it.size == 2 }?.map { it.toInt() } ?: listOf(9, 0)
-            TimePickerDialog(this, { _, hh, mm -> time = "%02d:%02d".format(hh, mm); updateWhen() }, h, m, true)
-                .apply { setButton(AlertDialog.BUTTON_NEUTRAL, "Todo el día") { _, _ -> time = ""; updateWhen() } }
+            TimePickerDialog(
+                this, { _, hh, mm -> time = LocalTime.of(hh, mm).toString(); updateWhen() }, h, m,
+                !AppSettings.values.clock12,
+            ).apply { setButton(AlertDialog.BUTTON_NEUTRAL, getString(R.string.all_day)) { _, _ -> time = ""; updateWhen() } }
                 .show()
         }
         updateWhen()
@@ -353,11 +365,12 @@ class AgendaActivity : Activity() {
         whenRow.addView(timeButton, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         form.addView(whenRow)
 
-        form.addView(text("Color", 13f, dim).apply { setPadding(0, dp(10), 0, dp(6)) })
+        form.addView(text(getString(R.string.color), 13f, dim).apply { setPadding(0, dp(10), 0, dp(6)) })
         val colors = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val swatches = AgendaStore.COLORS.mapIndexed { i, (name, c) ->
+        val colorNames = resources.getStringArray(R.array.note_colors)
+        val swatches = AgendaStore.COLORS.mapIndexed { i, (_, c) ->
             View(this).apply {
-                contentDescription = name
+                contentDescription = colorNames.getOrNull(i)
                 setOnClickListener {
                     color = i
                     for (j in 0 until colors.childCount) {
@@ -373,13 +386,13 @@ class AgendaActivity : Activity() {
         form.addView(colors)
 
         val builder = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(if (existing == null) "Nueva nota" else "Editar nota")
+            .setTitle(if (existing == null) R.string.new_note else R.string.edit_note)
             .setView(ScrollView(this).apply { addView(form) })
-            .setPositiveButton("Guardar") { _, _ ->
+            .setPositiveButton(R.string.save) { _, _ ->
                 val title = titleField.text.toString().trim()
                 val body = textField.text.toString().trim()
                 if (title.isEmpty() && body.isEmpty()) {
-                    Toast.makeText(this, "Nota vacía: no se ha guardado.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, R.string.empty_note, Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 lastColor = color
@@ -389,13 +402,13 @@ class AgendaActivity : Activity() {
                 selected = date
                 refresh()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(R.string.cancel, null)
         if (existing != null) {
-            builder.setNeutralButton("Borrar") { _, _ ->
+            builder.setNeutralButton(R.string.delete) { _, _ ->
                 AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setMessage("¿Borrar «${existing.title.ifBlank { "Nota" }}»?")
-                    .setPositiveButton("Borrar") { _, _ -> AgendaStore.delete(existing.id); refresh() }
-                    .setNegativeButton("Cancelar", null)
+                    .setMessage(getString(R.string.delete_confirm, existing.title.ifBlank { getString(R.string.note) }))
+                    .setPositiveButton(R.string.delete) { _, _ -> AgendaStore.delete(existing.id); refresh() }
+                    .setNegativeButton(R.string.cancel, null)
                     .show()
             }
         }

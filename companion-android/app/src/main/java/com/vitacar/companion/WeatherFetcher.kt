@@ -94,7 +94,7 @@ class WeatherFetcher(private val context: Context) {
 
     @Suppress("DEPRECATION")
     private fun placeName(loc: Location): String = try {
-        val address = Geocoder(context, Locale.getDefault()).getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull()
+        val address = Geocoder(context, AppSettings.locale()).getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull()
         address?.locality ?: address?.subAdminArea ?: ""
     } catch (_: Exception) {
         ""

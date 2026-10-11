@@ -66,9 +66,11 @@ alguno de los dos no recibe nada en 12–15 s, corta y la Vita vuelve a conectar
 | `weather` | `temp`, `max`, `min`, `code` (WMO), `is_day`, `place`, `days` (pronóstico desde hoy: `[{date: "AAAA-MM-DD", code, max, min}, …]`, hasta 16) |
 | `agenda` | `notes`: `[{id, date: "AAAA-MM-DD", time ("HH:mm" o ""), title, text, color (0–7)}, …]`, todas las notas (hasta 256). Se envía entera con cada cambio. |
 | `tile_err` | `z`, `x`, `y` (no se pudo obtener la tesela) |
+| `settings` | Ajustes del usuario (ver abajo) |
+| `bridge_screen` | Solo el puente ESP32: `page` (`speed`, `status`, `music`), la página de su pantalla. Al conectar y cada vez que cambia. |
 
 Al recibir `hello` de la Vita, el móvil responde con su `hello` y el estado completo
-(batería, música con portada, notificaciones con `silent`, GPS, navegación, ruta, tiempo, llamada,
+(ajustes, batería, música con portada, notificaciones con `silent`, GPS, navegación, ruta, tiempo, llamada,
 agenda, sonido).
 
 Los colores de la agenda son, por índice: verde, azul, rojo, naranja, amarillo, morado, rosa y gris.
@@ -92,3 +94,22 @@ sonar y descarta lo acumulado por encima de 450 ms.
 | `notif_dismiss` | `id` |
 | `call_cmd` | `action`: `answer`, `hangup` |
 | `tile` | `z`, `x`, `y` |
+| `settings` | Ajustes del usuario (ver abajo) |
+| `bridge_screen` | Solo con el puente ESP32: `action`: `next`, `prev` (cambia la página de su pantalla, como su botón BOOT) |
+
+## Ajustes compartidos
+
+`settings` va en los dos sentidos: `lang` (`es`, `en`, `fr`, `de`, `it`), `units` (`metric` /
+`imperial`), `temp` (`c` / `f`), `clock` (`24` / `12`) y `ts` (segundos desde 1970 del último
+cambio; `0` = valores por defecto, sin tocar).
+
+Cada lado los guarda (la Vita en `ux0:data/VitaCar/settings.json`). La Vita manda los suyos al
+conectar y el móvil los suyos tras su `hello`; también se mandan al cambiarlos. Al recibirlos:
+
+- Si `ts` es mayor que el propio, se adoptan.
+- Si es menor, se responde con los propios.
+- Si empatan, la Vita adopta los del móvil (y el móvil no hace nada).
+
+Los datos del protocolo no cambian con los ajustes: siempre metros, m/s, °C y horas "HH:mm".
+Cada lado los convierte al mostrarlos. El puente ESP32 usa `lang` y `units` para su pantalla,
+pero no manda los suyos.

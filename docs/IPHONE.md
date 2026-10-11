@@ -5,7 +5,8 @@
   <img src="fotos/puente-montado.jpg" width="45%" alt="El puente montado con la pantalla opcional">
 </p>
 
-**Versión del puente: 0.1 (en pruebas).** Necesita VitaCar 0.5.0 o posterior en la PS Vita.
+**Versión del puente: 0.2 (en pruebas).** Necesita VitaCar 0.5.0 o posterior en la PS Vita
+(0.6.0 para cambiar la pantalla desde la Vita).
 
 Con un móvil Android no hace falta nada de esto: se usa la app VitaCar del móvil como siempre.
 
@@ -81,7 +82,7 @@ comprobar que no se sale. Antes de enchufar, repasa que ninguna punta toque la d
 
 **Opción fácil, desde el navegador** (Chrome o Edge en el ordenador):
 
-1. Descarga `VitaCar-puente-ESP32-0.1.bin` de [Releases](https://github.com/inigosui/VitaCar/releases).
+1. Descarga `VitaCar-puente-ESP32-0.2.bin` de [Releases](https://github.com/inigosui/VitaCar/releases).
 2. Enchufa la placa y abre la herramienta oficial de Espressif:
    <https://espressif.github.io/esptool-js/>
 3. Pulsa **Connect** y elige el puerto de la placa.
@@ -125,7 +126,8 @@ según con cuál vayas.
 - Enchufa la placa a un USB del coche o a un cargador de mechero. No hace falta ordenador.
   Mejor un cargador y un cable buenos: con poca corriente la placa se reinicia.
 - El iPhone se conecta solo por Bluetooth y la Vita sola por WiFi.
-- **Pantalla:** el botón **BOOT** cambia de página: Velocidad › Estado › Música. Los puntos de
+- **Pantalla:** el botón **BOOT** cambia de página: Velocidad › Estado › Música. Desde el puente 0.2
+  y VitaCar 0.6.0 también se cambia en la Vita, en Ajustes › Pantalla de la placa. Los puntos de
   arriba a la derecha dicen en cuál estás, y la placa recuerda la última. Si entra una llamada,
   sale una franja roja abajo con el nombre. La velocidad sale como «--» hasta que se añada un
   módulo GPS (ver [Próximamente](#próximamente)).
@@ -160,6 +162,9 @@ solo; seguimos investigando la causa.
 
 ## Cambios
 
+- **0.2** (11 oct 2026, con VitaCar 0.6.0): la página de la pantalla se cambia también desde la
+  Vita (Ajustes › Pantalla de la placa). La pantalla usa el idioma y las unidades (km/h o mph)
+  elegidos en la Vita.
 - **0.1** (10 oct 2026, con VitaCar 0.5.0): primera versión. Avisos, llamada entrante, música de
   cualquier app con controles desde la Vita y batería del iPhone. Pantalla opcional con tres
   páginas que se cambian con el botón BOOT.

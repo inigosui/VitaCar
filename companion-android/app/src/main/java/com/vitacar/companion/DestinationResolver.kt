@@ -45,7 +45,7 @@ object DestinationResolver {
             for (u in expand(url)) {
                 val decoded = decode(u)
                 coords(decoded)?.let { (lat, lon) ->
-                    return RouteNavigator.Destination(lat, lon, name ?: placeName(decoded) ?: "Destino")
+                    return RouteNavigator.Destination(lat, lon, name ?: placeName(decoded) ?: tr(R.string.destination_default))
                 }
                 if (query == null) query = queryText(decoded)
                 if (name == null) name = placeName(decoded)
@@ -69,7 +69,7 @@ object DestinationResolver {
     private fun geocoder(ctx: Context, q: String, near: Location?): List<RouteNavigator.Destination> {
         if (!Geocoder.isPresent()) return emptyList()
         return try {
-            val g = Geocoder(ctx, Locale.getDefault())
+            val g = Geocoder(ctx, AppSettings.locale())
             // Primero cerca de ti (unos 100 km); si no hay nada, en cualquier sitio.
             val nearby = near?.let {
                 g.getFromLocationName(q, 6, it.latitude - 1, it.longitude - 1.3, it.latitude + 1, it.longitude + 1.3)
@@ -87,7 +87,7 @@ object DestinationResolver {
         val line = a.getAddressLine(0)
         val feature = a.featureName
         return when {
-            line == null -> feature ?: "Destino"
+            line == null -> feature ?: tr(R.string.destination_default)
             feature != null && feature.any { it.isLetter() } && !line.startsWith(feature) -> "$feature, $line"
             else -> line
         }
@@ -95,7 +95,7 @@ object DestinationResolver {
 
     private fun nominatim(q: String, near: Location?): List<RouteNavigator.Destination> = try {
         var url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6" +
-            "&accept-language=${Locale.getDefault().language}&q=" + URLEncoder.encode(q, "UTF-8")
+            "&accept-language=${AppSettings.values.lang}&q=" + URLEncoder.encode(q, "UTF-8")
         if (near != null) {
             url += String.format(
                 Locale.US, "&viewbox=%.4f,%.4f,%.4f,%.4f",

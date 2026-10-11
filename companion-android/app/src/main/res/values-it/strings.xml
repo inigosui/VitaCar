@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado por tools/gen_strings.py: no editar a mano. -->
+<resources>
+    <string name="app_tagline">La tua PS Vita come schermo dell\'auto</string>
+    <string name="settings">Impostazioni</string>
+    <string name="audio_perm_denied">Senza questo permesso l\'audio resta sul telefono.</string>
+    <string name="share_searching">Cerco il luogo condiviso…</string>
+    <string name="share_not_found">Luogo non trovato. Cercalo in «Percorso».</string>
+    <string name="destination_toast">Destinazione: %1$s</string>
+    <string name="searching">Ricerca…</string>
+    <string name="no_results">Nessun risultato.</string>
+    <string name="perm_notif_title">Notifica del servizio</string>
+    <string name="perm_notif_desc">Per mostrare «VitaCar connesso» mentre è in funzione.</string>
+    <string name="perm_location_title">Posizione</string>
+    <string name="perm_location_desc">La tua posizione e velocità sulla mappa della Vita e il meteo della tua zona.</string>
+    <string name="perm_calls_title">Chiamate e contatti</string>
+    <string name="perm_calls_desc">Vedere chi chiama, rispondere e riagganciare dalla Vita.</string>
+    <string name="perm_notif_access_title">Accesso alle notifiche</string>
+    <string name="perm_notif_access_desc">Messaggi, musica da qualsiasi app e indicazioni di Google Maps o Waze. Se Android dice «Impostazione con limitazioni»: Impostazioni › App › VitaCar › ⋮ › «Consenti impostazioni con limitazioni», poi riprova.</string>
+    <string name="perm_battery_title">Batteria senza restrizioni</string>
+    <string name="perm_battery_desc">Perché Android non chiuda la connessione a schermo spento.</string>
+    <string name="grant">Consenti</string>
+    <string name="header_agenda">Agenda</string>
+    <string name="open_agenda">Apri agenda</string>
+    <string name="agenda_card_desc">Annota appuntamenti e note a colori. L\'app Agenda della Vita mostra i giorni segnati con il loro colore, l\'orologio e le previsioni per il giorno scelto.</string>
+    <string name="header_route">Percorso</string>
+    <string name="clear_route">Rimuovi percorso</string>
+    <string name="search_hint">Destinazione: indirizzo o luogo</string>
+    <string name="search">Cerca</string>
+    <string name="route_card_desc">Puoi anche scegliere un luogo in Google Maps e toccare Condividi › VitaCar. Il percorso è calcolato con OpenStreetMap (OSRM) e ricalcolato se esci di strada. Se navighi anche con Google Maps, le sue indicazioni potrebbero seguire un\'altra strada.</string>
+    <string name="header_sound">Audio dalla Vita (sperimentale)</string>
+    <string name="sound_card_desc">Invia alla Vita l\'audio delle app, per sentirlo dal suo altoparlante, in cuffia o tramite un trasmettitore Bluetooth. Limiti di Android:\n• Spotify e altre app non permettono di catturarne l\'audio.\n• Le chiamate e la voce di Google Maps non vengono catturate.\n• Android chiede il permesso di «trasmettere lo schermo» ogni volta che tocchi Avvia (si usa solo l\'audio, non l\'immagine).\n• C\'è un piccolo ritardo e consuma più batteria. Abbassa il volume del telefono se suona da entrambi.</string>
+    <string name="sound_needs_q">Richiede Android 10 o successivo.</string>
+    <string name="header_permissions">Permessi</string>
+    <string name="oem_desc">Queste marche chiudono le app in background. In Info app › Utilizzo batteria attiva «Consenti attività in background» e «Avvio automatico».</string>
+    <string name="open_app_info">Apri info app</string>
+    <string name="header_connect">Come collegare la Vita</string>
+    <string name="connect_step1">1. Collega questo telefono e la Vita alla stessa WiFi a 2,4 GHz (la Vita non vede quella a 5 GHz): quella di casa, quella di un altro telefono o l\'hotspot di questo (senza spegnimento automatico).</string>
+    <string name="connect_step2">2. Sulla Vita: Impostazioni › Rete › Impostazioni Wi-Fi, e connettiti a quella rete.</string>
+    <string name="connect_step3">3. Qui, tocca «Avvia».</string>
+    <string name="connect_step4">4. Apri VitaCar sulla Vita: si collegherà da sola (il punto «Telefono» diventa verde).</string>
+    <string name="header_map">Mappa</string>
+    <string name="map_desc">Server delle tessere. Per impostazione predefinita OpenStreetMap (gratis, senza chiave). Puoi usarne un altro, ad es. MapTiler con la tua chiave. Usa {z}, {x} e {y}.</string>
+    <string name="save">Salva</string>
+    <string name="saved">Salvato</string>
+    <string name="service_active">● Servizio attivo</string>
+    <string name="service_stopped">● Servizio fermo</string>
+    <string name="vita_connected">Vita connessa (%1$s)</string>
+    <string name="vita_waiting_queries">In attesa della Vita… (ti ha cercato %1$d volte)</string>
+    <string name="vita_waiting">In attesa della Vita…</string>
+    <string name="vita_press_start">Tocca «Avvia» perché la Vita possa collegarsi</string>
+    <string name="no_network">Nessuna rete. Connettiti a una WiFi o attiva l\'hotspot.</string>
+    <string name="phone_addresses">Indirizzi di questo telefono: %1$s</string>
+    <string name="stop">Ferma</string>
+    <string name="start">Avvia</string>
+    <string name="today_line">Oggi: %1$s</string>
+    <string name="no_notes_lower">nessuna nota</string>
+    <string name="one_note">1 nota (%1$s)</string>
+    <string name="n_notes">%1$d note</string>
+    <string name="note">Nota</string>
+    <string name="route_towards">Verso %1$s</string>
+    <string name="route_none">Nessuna destinazione</string>
+    <string name="audio_on">● Attivo: l\'audio delle app va alla Vita</string>
+    <string name="audio_no_perm">● Attivo, ma senza permesso: tocca «Riattiva»</string>
+    <string name="audio_will_ask">● Attivo: il permesso verrà chiesto toccando «Avvia»</string>
+    <string name="audio_off">● Disattivato: l\'audio esce dal telefono</string>
+    <string name="audio_disable">Disattiva</string>
+    <string name="audio_reenable">Riattiva</string>
+    <string name="audio_enable">Attiva</string>
+    <string name="mode_car">Auto</string>
+    <string name="mode_foot">A piedi</string>
+    <string name="route_waiting_location">In attesa della tua posizione per calcolare il percorso…</string>
+    <string name="route_calculating">Calcolo del percorso…</string>
+    <string name="route_arrived">Sei arrivato a destinazione.</string>
+    <string name="route_off">Fuori percorso: ricalcolo…</string>
+    <string name="route_failed">Impossibile calcolare il percorso (niente dati?). Nuovo tentativo tra 30 s.</string>
+    <string name="route_summary">Percorso: %1$s · %2$s</string>
+    <string name="route_left">Mancano %1$s · %2$s</string>
+    <string name="destination_default">Destinazione</string>
+    <string name="channel_name">Connessione con la Vita</string>
+    <string name="notif_sound_suffix">%1$s · audio dalla Vita</string>
+    <string name="agenda_desc">Le note compaiono nell\'app Agenda della Vita, con il loro colore nel calendario.</string>
+    <string name="today">Oggi</string>
+    <string name="fc_press_start">Tocca «Avvia» nella schermata principale per avere le previsioni.</string>
+    <string name="fc_past">Giorno passato: nessuna previsione.</string>
+    <string name="fc_none">Ancora nessuna previsione per quel giorno (arrivano fino a circa 15 giorni).</string>
+    <string name="no_notes_day">Nessuna nota in questo giorno.</string>
+    <string name="add_note">Aggiungi nota</string>
+    <string name="note_title_hint">Titolo (es. Dentista)</string>
+    <string name="note_details_hint">Dettagli (facoltativo)</string>
+    <string name="all_day">Tutto il giorno</string>
+    <string name="color">Colore</string>
+    <string name="new_note">Nuova nota</string>
+    <string name="edit_note">Modifica nota</string>
+    <string name="empty_note">Nota vuota: non salvata.</string>
+    <string name="cancel">Annulla</string>
+    <string name="delete">Elimina</string>
+    <string name="delete_confirm">Eliminare «%1$s»?</string>
+    <string name="date_long" formatted="false">EEEE d MMMM</string>
+    <string name="date_short" formatted="false">d MMM yyyy</string>
+    <string name="wx_clear">Sereno</string>
+    <string name="wx_partly">Poco nuvoloso</string>
+    <string name="wx_cloudy">Nuvoloso</string>
+    <string name="wx_fog">Nebbia</string>
+    <string name="wx_drizzle">Pioviggine</string>
+    <string name="wx_rain">Pioggia</string>
+    <string name="wx_snow">Neve</string>
+    <string name="wx_showers">Rovesci</string>
+    <string name="wx_snow_showers">Rovesci di neve</string>
+    <string name="wx_storm">Temporale</string>
+    <string name="set_language">Lingua</string>
+    <string name="set_units">Unità</string>
+    <string name="set_metric">Chilometri (km/h)</string>
+    <string name="set_imperial">Miglia (mph)</string>
+    <string name="set_temp">Temperatura</string>
+    <string name="set_clock">Orologio</string>
+    <string name="set_24h">24 ore</string>
+    <string name="set_12h">12 ore (AM/PM)</string>
+    <string name="set_sync_note">Condivise con la Vita: cambiale qui o sulla Vita e si aggiornano entrambe quando si collegano.</string>
+    <string name="set_version">Versione %1$s</string>
+    <string-array name="weekday_letters">
+        <item>L</item>
+        <item>M</item>
+        <item>M</item>
+        <item>G</item>
+        <item>V</item>
+        <item>S</item>
+        <item>D</item>
+    </string-array>
+    <string-array name="note_colors">
+        <item>Verde</item>
+        <item>Blu</item>
+        <item>Rosso</item>
+        <item>Arancione</item>
+        <item>Giallo</item>
+        <item>Viola</item>
+        <item>Rosa</item>
+        <item>Grigio</item>
+    </string-array>
+</resources>

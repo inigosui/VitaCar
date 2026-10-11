@@ -3,6 +3,7 @@
 /* Compartido entre screens.c y las pantallas de cada app (app_*.c). */
 
 #include "app.h"
+#include "i18n.h"
 #include "icons.h"
 #include "phone.h"
 #include "ui.h"
@@ -14,7 +15,7 @@
 enum { APP_MUSIC, APP_MAPS, APP_PHONE, APP_MESSAGES, APP_AGENDA, APP_WEATHER, APP_SETTINGS, APP_COUNT };
 
 typedef struct {
-    const char *name;
+    StrId name;
     IconId icon;
     SDL_Color color;
     void (*draw)(App *app);
@@ -40,6 +41,7 @@ void music_touch(App *app, float x, float y);
 void maps_draw(App *app);
 bool maps_input(App *app, InputAction action);
 void maps_touch(App *app, float x, float y);
+void maps_drag(App *app, float dx, float dy);
 
 void phone_app_draw(App *app);
 bool phone_app_input(App *app, InputAction action);
@@ -61,3 +63,5 @@ const char *weather_text(int code);
 IconId weather_icon(int code);
 
 void settings_draw(App *app);
+bool settings_input(App *app, InputAction action);
+void settings_touch(App *app, float x, float y);

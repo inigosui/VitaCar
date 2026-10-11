@@ -228,7 +228,8 @@ void net_wifi_info(NetWifiInfo *info)
     info->connected = true;
     snprintf(info->gateway, sizeof(info->gateway), "%s", host ? host : "127.0.0.1");
     snprintf(info->ip, sizeof(info->ip), "127.0.0.1");
-    snprintf(info->ssid, sizeof(info->ssid), "PC");
+    const char *ssid = getenv("VITACAR_SSID");     /* nombre de red para las capturas */
+    snprintf(info->ssid, sizeof(info->ssid), "%s", ssid ? ssid : "PC");
 }
 
 int net_connect(const char *ip, int port, int timeout_ms)

@@ -18,13 +18,13 @@
 #define CALL_BTN_Y    320
 
 const AppDef APPS[APP_COUNT] = {
-    [APP_MUSIC]    = { "Música",   ICON_MUSIC,    {252,  60,  78, 255}, music_draw,     music_input,     music_touch },
-    [APP_MAPS]     = { "Mapas",    ICON_MAPS,     { 10, 132, 255, 255}, maps_draw,      maps_input,      maps_touch },
-    [APP_PHONE]    = { "Teléfono", ICON_PHONE,    { 48, 199,  89, 255}, phone_app_draw, phone_app_input, phone_app_touch },
-    [APP_MESSAGES] = { "Mensajes", ICON_MESSAGES, { 94,  92, 230, 255}, messages_draw,  messages_input,  messages_touch },
-    [APP_AGENDA]   = { "Agenda",   ICON_CALENDAR, {  0, 190, 180, 255}, agenda_draw,    agenda_input,    agenda_touch },
-    [APP_WEATHER]  = { "Tiempo",   ICON_WEATHER,  {255, 159,  10, 255}, weather_draw,   NULL,            NULL },
-    [APP_SETTINGS] = { "Ajustes",  ICON_SETTINGS, {120, 124, 134, 255}, settings_draw,  NULL,            NULL },
+    [APP_MUSIC]    = { S_APP_MUSIC, ICON_MUSIC,    {252,  60,  78, 255}, music_draw,     music_input,     music_touch },
+    [APP_MAPS]     = { S_APP_MAPS,  ICON_MAPS,     { 10, 132, 255, 255}, maps_draw,      maps_input,      maps_touch },
+    [APP_PHONE]    = { S_APP_PHONE, ICON_PHONE,    { 48, 199,  89, 255}, phone_app_draw, phone_app_input, phone_app_touch },
+    [APP_MESSAGES] = { S_APP_MESSAGES, ICON_MESSAGES, { 94,  92, 230, 255}, messages_draw,  messages_input,  messages_touch },
+    [APP_AGENDA]   = { S_APP_AGENDA, ICON_CALENDAR, {  0, 190, 180, 255}, agenda_draw,    agenda_input,    agenda_touch },
+    [APP_WEATHER]  = { S_APP_WEATHER, ICON_WEATHER,  {255, 159,  10, 255}, weather_draw,   NULL,            NULL },
+    [APP_SETTINGS] = { S_APP_SETTINGS, ICON_SETTINGS, {120, 124, 134, 255}, settings_draw,  settings_input,  settings_touch },
 };
 
 /* Accesos directos fijos en la barra lateral, como el dock de CarPlay. */
@@ -62,6 +62,8 @@ void open_app(App *app, int index)
         app->unread = 0;
     if (index == APP_AGENDA)
         app->agenda.year = 0;   /* se abre siempre en el día de hoy */
+    if (index == APP_MAPS)
+        app->map_free = false;  /* se abre siempre siguiendo la posición */
 }
 
 void draw_button(float x, float y, float w, float h, const char *label, SDL_Color bg, bool focused)
@@ -88,7 +90,7 @@ static void sidebar_draw(App *app)
     int hour, minute;
     char buf[16];
     sys_local_time(&hour, &minute);
-    snprintf(buf, sizeof(buf), "%d:%02d", hour, minute);
+    fmt_clock(buf, sizeof(buf), hour, minute, 0);
     ui_text(FONT_CLOCK, buf, SIDEBAR_W / 2.0f, 14, COL_TEXT, ALIGN_CENTER);
 
     /* Batería de la Vita */
@@ -104,8 +106,13 @@ static void sidebar_draw(App *app)
 
     /* Estado del móvil */
     SDL_Color dot = ps->link == LINK_CONNECTED ? COL_GREEN : ps->link == LINK_SEARCHING ? COL_AMBER : COL_TEXT_DIM;
-    ui_fill_circle(24, 124, 5, dot);
-    ui_text(FONT_SMALL, "Móvil", 34, 113, ps->link == LINK_CONNECTED ? COL_TEXT : COL_TEXT_DIM, ALIGN_LEFT);
+    /* Punto y "Móvil" centrados juntos: el texto cambia de largo con el idioma. */
+    float label_w = ui_text_width(FONT_SMALL, tr(S_PHONE));
+    if (label_w > SIDEBAR_W - 26)
+        label_w = SIDEBAR_W - 26;
+    float lx = (SIDEBAR_W - label_w - 14) / 2.0f;
+    ui_fill_circle(lx + 5, 124, 5, dot);
+    ui_text_fit(FONT_SMALL, tr(S_PHONE), lx + 14, 113, label_w, ps->link == LINK_CONNECTED ? COL_TEXT : COL_TEXT_DIM, ALIGN_LEFT);
 
     for (int i = 0; i < DOCK_COUNT; i++) {
         const AppDef *def = &APPS[DOCK[i]];
@@ -157,7 +164,7 @@ static void home_draw(App *app)
             ui_fill_round_rect(cx - s / 2 + 4, cy - s / 2 + 4, s - 8, s - 8, (s - 8) * 0.24f, COL_BG);
         }
         icon_tile(APPS[i].icon, cx, cy, HOME_TILE, APPS[i].color);
-        ui_text(FONT_LABEL, APPS[i].name, cx, cy + HOME_TILE / 2.0f + 14, COL_TEXT, ALIGN_CENTER);
+        ui_text_fit(FONT_LABEL, tr(APPS[i].name), cx, cy + HOME_TILE / 2.0f + 14, CONTENT_W / HOME_COLS - 12, COL_TEXT, ALIGN_CENTER);
 
         if (i == APP_MESSAGES && app->unread > 0) {
             char buf[8];
@@ -233,14 +240,14 @@ static void call_overlay_draw(App *app)
     ui_fill_rect(CONTENT_X, 0, CONTENT_W, SCREEN_H, COL_BG);
     float cx = CONTENT_X + CONTENT_W / 2.0f;
 
-    ui_text(FONT_BODY, "Llamada entrante", cx, 70, COL_TEXT_DIM, ALIGN_CENTER);
-    const char *who = ps->call_name[0] ? ps->call_name : ps->call_number[0] ? ps->call_number : "Número oculto";
+    ui_text(FONT_BODY, tr(S_CALL_INCOMING), cx, 70, COL_TEXT_DIM, ALIGN_CENTER);
+    const char *who = ps->call_name[0] ? ps->call_name : ps->call_number[0] ? ps->call_number : tr(S_CALL_HIDDEN);
     ui_text_fit(FONT_TITLE, who, cx, 130, CONTENT_W - 80, COL_TEXT, ALIGN_CENTER);
     if (ps->call_name[0] && ps->call_number[0])
         ui_text(FONT_BODY, ps->call_number, cx, 186, COL_TEXT_DIM, ALIGN_CENTER);
 
     const SDL_Color colors[2] = { COL_RED, COL_GREEN };
-    const char *labels[2] = { "Rechazar", "Contestar" };
+    const char *labels[2] = { tr(S_CALL_DECLINE), tr(S_CALL_ANSWER) };
     for (int i = 0; i < 2; i++) {
         float bx = call_btn_x(i);
         if (app->call_focus == i)
@@ -254,7 +261,7 @@ static void call_overlay_draw(App *app)
 static void call_activate(App *app, int i)
 {
     phone_call_cmd(i == 0 ? "hangup" : "answer");
-    show_toast(app, i == 0 ? "Llamada rechazada" : "Contestando…");
+    show_toast(app, tr(i == 0 ? S_CALL_DECLINED : S_CALL_ANSWERING));
 }
 
 /* ---------- Despacho ---------- */
@@ -277,7 +284,7 @@ void screens_update(App *app, float dt)
 
     if (ps->route_arrived != app->seen_arrived) {
         app->seen_arrived = ps->route_arrived;
-        show_toast(app, "Has llegado a tu destino");
+        show_toast(app, tr(S_MAP_ARRIVED));
     }
 
     if (ps->call != app->last_call) {
@@ -357,6 +364,13 @@ void screens_touch(App *app, float x, float y)
         home_touch(app, x, y);
     else if (APPS[app->current].touch)
         APPS[app->current].touch(app, x, y);
+}
+
+void screens_drag(App *app, float x, float y, float dx, float dy)
+{
+    (void)y;
+    if (x >= SIDEBAR_W && app->current == APP_MAPS && phone_state()->call != CALL_RINGING)
+        maps_drag(app, dx, dy);
 }
 
 void screens_swipe(App *app, float x, float y, float dx, float dy)

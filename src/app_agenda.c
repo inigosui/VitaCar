@@ -21,14 +21,6 @@
 #define SIDE_BOTTOM 496
 #define NOTE_H     58
 
-static const char *MONTHS[12] = {
-    "enero", "febrero", "marzo", "abril", "mayo", "junio",
-    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-};
-static const char *WEEKDAYS[7] = { "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo" };
-static const char *WEEKDAYS_SHORT[7] = { "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom" };
-static const char *DOW_LETTERS[7] = { "L", "M", "X", "J", "V", "S", "D" };
-
 /* ---------- Fechas ---------- */
 
 /* Días desde el 1-1-1970 (algoritmo de Howard Hinnant). */
@@ -118,13 +110,13 @@ static void draw_calendar(App *app, int ty, int tm, int td)
     SDL_Color accent = APPS[APP_AGENDA].color;
     char buf[48];
 
-    snprintf(buf, sizeof(buf), "%c%s %d", MONTHS[st->month - 1][0] - 32, MONTHS[st->month - 1] + 1, st->year);
+    fmt_month_year(buf, sizeof(buf), st->month, st->year);
     ui_text(FONT_TITLE, buf, CAL_X + CAL_W / 2.0f, ARROW_Y - ui_font_height(FONT_TITLE) / 2.0f, COL_TEXT, ALIGN_CENTER);
     draw_arrow(CAL_X + ARROW_R, -1);
     draw_arrow(CAL_X + CAL_W - ARROW_R, 1);
 
     for (int c = 0; c < 7; c++)
-        ui_text(FONT_SMALL, DOW_LETTERS[c], cell_x(c) + CELL_W / 2.0f, DOW_Y, COL_TEXT_DIM, ALIGN_CENTER);
+        ui_text(FONT_SMALL, weekday_letter(c), cell_x(c) + CELL_W / 2.0f, DOW_Y, COL_TEXT_DIM, ALIGN_CENTER);
 
     /* Notas de cada día del mes: color de la primera y cuántas hay. */
     int first_color[32], count[32] = {0};
@@ -177,11 +169,11 @@ static void draw_forecast(App *app, float y, long today_num)
     long diff = day_number(st->year, st->month, st->day) - today_num;
     int wd = weekday(st->year, st->month, st->day);
     if (diff == 0)
-        snprintf(label, sizeof(label), "Hoy");
+        snprintf(label, sizeof(label), "%s", tr(S_AG_TODAY));
     else if (diff == 1)
-        snprintf(label, sizeof(label), "Mañana");
+        snprintf(label, sizeof(label), "%s", tr(S_AG_TOMORROW));
     else
-        snprintf(label, sizeof(label), "%s %d %.3s", WEEKDAYS_SHORT[wd], st->day, MONTHS[st->month - 1]);
+        fmt_short_date(label, sizeof(label), wd, st->day, st->month);
 
     ui_fill_round_rect(x, y, w, h, 16, COL_PANEL);
 
@@ -192,12 +184,11 @@ static void draw_forecast(App *app, float y, long today_num)
             day = f;
     }
     if (!day) {
-        ui_text(FONT_SMALL, label, x + 16, y + 12, COL_TEXT_DIM, ALIGN_LEFT);
-        const char *why = !ps->weather_valid && phone_is_bridge() ? "Pronóstico no disponible con iPhone"
-                        : !ps->weather_valid ? "Conecta el móvil para ver el tiempo"
-                        : diff < 0 ? "Día pasado: sin pronóstico"
-                        : "Aún sin pronóstico para ese día";
-        ui_text_wrap(FONT_SMALL, why, x + 16, y + 38, w - 32, 2, COL_TEXT_DIM);
+        ui_text(FONT_SMALL, label, x + 16, y + 8, COL_TEXT_DIM, ALIGN_LEFT);
+        const char *why = tr(!ps->weather_valid && phone_is_bridge() ? S_AG_FC_BRIDGE
+                           : !ps->weather_valid ? S_WX_CONNECT
+                           : diff < 0 ? S_AG_FC_PAST : S_AG_FC_NONE);
+        ui_text_wrap(FONT_SMALL, why, x + 16, y + 33, w - 32, 2, COL_TEXT_DIM);
         return;
     }
 
@@ -205,7 +196,7 @@ static void draw_forecast(App *app, float y, long today_num)
     float tx = x + 80, tw = w - 92;
     snprintf(buf, sizeof(buf), "%s · %s", label, weather_text(day->code));
     ui_text_fit(FONT_SMALL, buf, tx, y + 14, tw, COL_TEXT_DIM, ALIGN_LEFT);
-    snprintf(buf, sizeof(buf), "%d° / %d°", (int)lroundf(day->max), (int)lroundf(day->min));
+    snprintf(buf, sizeof(buf), "%d° / %d°", temp_value(day->max), temp_value(day->min));
     ui_text(FONT_BODY, buf, tx, y + 38, COL_TEXT, ALIGN_LEFT);
 }
 
@@ -224,11 +215,11 @@ static void draw_day_notes(App *app, float y)
     }
 
     char buf[64];
-    snprintf(buf, sizeof(buf), count == 1 ? "1 nota" : "%d notas", count);
-    ui_text(FONT_SMALL, count ? buf : "Sin notas", SIDE_X + 4, y, COL_TEXT_DIM, ALIGN_LEFT);
+    snprintf(buf, sizeof(buf), tr(count == 1 ? S_AG_ONE_NOTE : S_AG_N_NOTES), count);
+    ui_text(FONT_SMALL, count ? buf : tr(S_AG_NO_NOTES), SIDE_X + 4, y, COL_TEXT_DIM, ALIGN_LEFT);
     y += 28;
     if (!count) {
-        ui_text_wrap(FONT_SMALL, "Añádelas desde la app del móvil, en «Agenda».", SIDE_X + 4, y, SIDE_W - 8, 3, COL_TEXT_DIM);
+        ui_text_wrap(FONT_SMALL, tr(S_AG_ADD_HINT), SIDE_X + 4, y, SIDE_W - 8, 3, COL_TEXT_DIM);
         return;
     }
 
@@ -237,7 +228,7 @@ static void draw_day_notes(App *app, float y)
         float x = SIDE_X, w = SIDE_W, h = NOTE_H - 8;
         ui_fill_round_rect(x, y, w, h, 12, COL_PANEL);
         if (i == rows - 1 && count > rows) {
-            snprintf(buf, sizeof(buf), "y %d más en el móvil", count - rows + 1);
+            snprintf(buf, sizeof(buf), tr(S_AG_MORE), count - rows + 1);
             ui_text(FONT_LABEL, buf, x + w / 2, y + (h - ui_font_height(FONT_LABEL)) / 2.0f, COL_TEXT_DIM, ALIGN_CENTER);
             break;
         }
@@ -245,13 +236,16 @@ static void draw_day_notes(App *app, float y)
         ui_fill_round_rect(x, y, 8, h, 4, AGENDA_PALETTE[a->color]);
         float tx = x + 20, tw = w - 32;
         int time_w = 0;
-        if (a->time_str[0])
-            time_w = ui_text(FONT_SMALL, a->time_str, x + w - 12, y + 7, COL_TEXT_DIM, ALIGN_RIGHT) + 10;
+        if (a->time_str[0]) {
+            char time[16];
+            fmt_hhmm(time, sizeof(time), a->time_str);
+            time_w = ui_text(FONT_SMALL, time, x + w - 12, y + 7, COL_TEXT_DIM, ALIGN_RIGHT) + 10;
+        }
         if (a->text[0]) {
-            ui_text_fit(FONT_LABEL, a->title[0] ? a->title : "Nota", tx, y + 3, tw - time_w, COL_TEXT, ALIGN_LEFT);
+            ui_text_fit(FONT_LABEL, a->title[0] ? a->title : tr(S_AG_NOTE), tx, y + 3, tw - time_w, COL_TEXT, ALIGN_LEFT);
             ui_text_fit(FONT_SMALL, a->text, tx, y + 27, tw, COL_TEXT_DIM, ALIGN_LEFT);
         } else {
-            ui_text_fit(FONT_LABEL, a->title[0] ? a->title : "Nota", tx, y + (h - ui_font_height(FONT_LABEL)) / 2.0f,
+            ui_text_fit(FONT_LABEL, a->title[0] ? a->title : tr(S_AG_NOTE), tx, y + (h - ui_font_height(FONT_LABEL)) / 2.0f,
                         tw - time_w, COL_TEXT, ALIGN_LEFT);
         }
     }
@@ -269,17 +263,27 @@ void agenda_draw(App *app)
     /* Derecha: reloj grande, fecha de hoy, tiempo y notas del día elegido. */
     char buf[64];
     float cx = SIDE_X + SIDE_W / 2.0f, y = 6;
-    snprintf(buf, sizeof(buf), "%02d:%02d", hour, minute);
-    ui_text(FONT_HUGE, buf, cx, y, COL_TEXT, ALIGN_CENTER);
+    fmt_clock(buf, sizeof(buf), hour, minute, 0);
+    if (settings()->clock12) {
+        /* "AM"/"PM" pequeño a la derecha; el conjunto, centrado. */
+        const char *suffix = hour < 12 ? "AM" : "PM";
+        float clock_w = ui_text_width(FONT_HUGE, buf), suffix_w = ui_text_width(FONT_BODY, suffix) + 8;
+        float x0 = cx - (clock_w + suffix_w) / 2;
+        ui_text(FONT_HUGE, buf, x0, y, COL_TEXT, ALIGN_LEFT);
+        ui_text(FONT_BODY, suffix, x0 + clock_w + 8, y + ui_font_height(FONT_HUGE) - ui_font_height(FONT_BODY) - 22,
+                COL_TEXT_DIM, ALIGN_LEFT);
+    } else {
+        ui_text(FONT_HUGE, buf, cx, y, COL_TEXT, ALIGN_CENTER);
+    }
     y += ui_font_height(FONT_HUGE) - 8;
-    snprintf(buf, sizeof(buf), "%s, %d de %s", WEEKDAYS[weekday(ty, tm, td)], td, MONTHS[tm - 1]);
+    fmt_long_date(buf, sizeof(buf), weekday(ty, tm, td), td, tm);
     ui_text_fit(FONT_BODY, buf, cx, y, SIDE_W, COL_TEXT_DIM, ALIGN_CENTER);
     y += ui_font_height(FONT_BODY) + 14;
 
     draw_forecast(app, y, day_number(ty, tm, td));
     draw_day_notes(app, y + 84 + 16);
 
-    hint_bar("L / R  mes     X  hoy     O  inicio");
+    hint_bar(tr(S_HINT_AGENDA));
 }
 
 bool agenda_input(App *app, InputAction action)

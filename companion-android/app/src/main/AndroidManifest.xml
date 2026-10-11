@@ -61,7 +61,12 @@
         <activity
             android:name=".AgendaActivity"
             android:exported="false"
-            android:label="Agenda" />
+            android:label="@string/header_agenda" />
+
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="@string/settings" />
 
         <service
             android:name=".VitaService"
